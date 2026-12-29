@@ -40,6 +40,10 @@ jobs:
       - name: Test
         run: dotnet test --no-build -c Release
 
+      # Not kept: only shows a broken package before a release.
+      - name: Package
+        run: ./tools/package.ps1 -Version 0.0.1-rc.1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'package')
+
   android:
     name: Build and test (Android)
     runs-on: ubuntu-latest

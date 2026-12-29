@@ -214,6 +214,7 @@ L'app bloque la session réelle de l'utilisateur.
 - Déclenchées par un tag `vX.Y.Z` ; un suffixe (`v0.1.0-rc.1`) crée une préversion. Le tag est la seule source de version pour les deux apps.
 - `versionCode` Android = `X * 1000000 + Y * 10000 + Z * 100 + n`, avec `n` = numéro de rc (1 à 98) ou 99 pour une version finale.
 - Les tests des deux apps doivent passer avant publication. La release n'est créée que si les deux builds réussissent.
-- Fichiers : `WinLock-X.Y.Z-win-x64.zip` (Release, avec les scripts d'installation ; le runtime .NET 10 Desktop x64 est un prérequis), `WinLock-X.Y.Z.apk` (signé), `SHA256SUMS.txt`.
+- Fichiers : `WinLock-X.Y.Z-win-x64.msi` (Release, 1 Mo au plus ; le runtime .NET 10 Desktop x64 est un prérequis, vérifié à l'installation), `WinLock-X.Y.Z.apk` (signé), `SHA256SUMS.txt`.
+- Le `.msi` ne ferme jamais WinLock : sous l'écran noir, cela ouvrirait la session. Il refuse de continuer tant qu'il tourne. Il refuse aussi une version plus ancienne et la réparation, que n'importe quel compte pourrait lancer. Windows ne comparant que trois nombres, `X.Y.Z-rc.N` devient `X.Y.(100 Z + N)` et `X.Y.Z` devient `X.Y.(100 Z + 99)`.
 - La clef de signature Android est unique et permanente : la perdre oblige à désinstaller l'app puis à refaire l'association. Elle est fournie par les secrets GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, et n'entre jamais dans le dépôt. Sans ces secrets, la release échoue au lieu de publier un APK signé en debug.
 - L'exécutable Windows n'est pas signé : SmartScreen peut avertir au premier lancement.
