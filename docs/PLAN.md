@@ -2,7 +2,7 @@
 
 Statut : `[ ]` à faire, `[x]` accepté. La spec fait foi : `docs/SPEC.md`.
 
-## [ ] 1. Scaffold Windows
+## [x] 1. Scaffold Windows
 Tier : light. Dépend de : rien.
 Solution .NET 10 selon la section Architecture de la spec : `Domain`, `Application`, `Infrastructure`, `App`, `Guardian`, les trois projets de tests xUnit et `spike/`. Tests du sens des dépendances. Analyseurs activés, avertissements en erreurs. Aucun comportement.
 Vérification : `dotnet build` et `dotnet test` passent.
@@ -46,3 +46,13 @@ Vérification : tous les critères de « Définition de terminé ».
 Tier : medium. Dépend de : 8.
 Publication Release, script d'installation et de désinstallation (tâche planifiée si l'élévation est nécessaire), README court.
 Vérification : installation, redémarrage, verrouillage, désinstallation propre.
+
+## [ ] 10. CI : build et tests
+Tier : light. Dépend de : 1.
+`.github/workflows/ci.yml` sur chaque push vers `master` et chaque pull request : job Windows (`dotnet build`, `dotnet test`). Le job Android s'ajoute avec la tâche 7. Permissions en lecture seule, actions épinglées par SHA.
+Vérification : exécution verte sur GitHub après le push.
+
+## [ ] 11. CI : releases Windows et Android
+Tier : medium. Dépend de : 7, 9, 10.
+`.github/workflows/release.yml` selon la section Releases de la spec.
+Vérification : un tag de préversion `v0.1.0-rc.1` produit une release avec les trois fichiers ; l'APK s'installe sur le téléphone et l'archive Windows démarre.

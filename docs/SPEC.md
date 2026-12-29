@@ -1,4 +1,4 @@
-# BlackScreen : spécification
+# WinLock : spécification
 
 ## But
 
@@ -31,16 +31,16 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 
 | Projet | Couche | Responsabilité | Dépend de |
 |---|---|---|---|
-| `src/BlackScreen.Domain` | Domaine | États et transitions du verrou, nonce, téléphone associé, règles d'échec. Aucune dépendance externe. | – |
-| `src/BlackScreen.Application` | Application | Cas d'usage (verrouiller, déverrouiller, associer, réagir à une anomalie), protocole, et interfaces des ports. | Domain |
-| `src/BlackScreen.Infrastructure` | Infrastructure | Implémente les ports : hooks, session, énergie, Bluetooth, cryptographie, fichier de configuration, canal du gardien. | Application |
-| `src/BlackScreen.App` | Présentation | Tray, fenêtres noires, dialogue d'association, composition des dépendances. | Application, Infrastructure |
-| `src/BlackScreen.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
+| `src/WinLock.Domain` | Domaine | États et transitions du verrou, nonce, téléphone associé, règles d'échec. Aucune dépendance externe. | – |
+| `src/WinLock.Application` | Application | Cas d'usage (verrouiller, déverrouiller, associer, réagir à une anomalie), protocole, et interfaces des ports. | Domain |
+| `src/WinLock.Infrastructure` | Infrastructure | Implémente les ports : hooks, session, énergie, Bluetooth, cryptographie, fichier de configuration, canal du gardien. | Application |
+| `src/WinLock.App` | Présentation | Tray, fenêtres noires, dialogue d'association, composition des dépendances. | Application, Infrastructure |
+| `src/WinLock.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
 
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
 - Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
 - `ILockScreen` est implémenté dans `App` ; les autres dans `Infrastructure`.
-- Tests : `tests/BlackScreen.Domain.Tests`, `tests/BlackScreen.Application.Tests` (ports simulés), `tests/BlackScreen.Architecture.Tests` (sens des dépendances).
+- Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Architecture.Tests` (sens des dépendances).
 - `spike/` : prototype jetable de la validation, hors architecture, supprimé ensuite.
 - `android/` suit le même découpage par packages : `domain`, `data` (Keystore, RFCOMM), `ui`. Un seul module Gradle.
 
@@ -84,9 +84,9 @@ L'app et le gardien se surveillent par canal nommé, avec un battement par secon
 ## Sécurité du déverrouillage
 
 - Le téléphone crée une clef ECDSA P-256 dans l'Android Keystore : authentification biométrique forte exigée à chaque usage, clef invalidée si une nouvelle empreinte est enregistrée.
-- Le PC ne stocke que la clef publique, dans `%LOCALAPPDATA%\BlackScreen\config.json`.
+- Le PC ne stocke que la clef publique, dans `%LOCALAPPDATA%\WinLock\config.json`.
 - À chaque connexion, le PC envoie un nonce aléatoire de 32 octets, valable 30 s et une seule fois.
-- Le téléphone signe `"BlackScreen-unlock-v1" || pcId (16 octets) || nonce`.
+- Le téléphone signe `"WinLock-unlock-v1" || pcId (16 octets) || nonce`.
 - Après 5 échecs de signature, le PC refuse les tentatives Bluetooth pendant 60 s. Un échec ne déverrouille jamais rien.
 - Les appareils doivent être appairés dans Windows : liaison RFCOMM chiffrée et authentifiée.
 
@@ -98,7 +98,7 @@ Messages JSON UTF-8 préfixés par leur longueur (entier 4 octets big-endian, 4 
 |---|---|---|
 | PC → tél. | `hello` | `version`, `pcId`, `pcName`, `state`, `nonce` |
 | Tél. → PC | `unlock` | `keyId`, `signature` |
-| Tél. → PC | `pair` | `publicKey` (SPKI), `phoneName`, `signature` de `"BlackScreen-pair-v1"`, `pcId` et `nonce` concaténés |
+| Tél. → PC | `pair` | `publicKey` (SPKI), `phoneName`, `signature` de `"WinLock-pair-v1"`, `pcId` et `nonce` concaténés |
 | PC → tél. | `result` | `ok`, `reason` |
 
 `keyId` = SHA-256 de la clef publique. Signatures au format DER, SHA-256.
@@ -133,3 +133,12 @@ L'app bloque la session réelle de l'utilisateur.
 5. Ctrl+Alt+Suppr déclenche le vrai verrou ; le PIN rend ensuite un bureau normal.
 6. Pas de veille en 30 minutes verrouillé, sur secteur et sur batterie.
 7. Un nonce rejoué, expiré ou signé par une autre clef est refusé (tests automatisés).
+
+## Releases
+
+- Déclenchées par un tag `vX.Y.Z` ; un suffixe (`v0.1.0-rc.1`) crée une préversion. Le tag est la seule source de version pour les deux apps.
+- `versionCode` Android = `X * 1000000 + Y * 10000 + Z * 100 + n`, avec `n` = numéro de rc (1 à 98) ou 99 pour une version finale.
+- Les tests des deux apps doivent passer avant publication. La release n'est créée que si les deux builds réussissent.
+- Fichiers : `WinLock-X.Y.Z-win-x64.zip` (Release, autonome, avec les scripts d'installation), `WinLock-X.Y.Z.apk` (signé), `SHA256SUMS.txt`.
+- La clef de signature Android est unique et permanente : la perdre oblige à désinstaller l'app puis à refaire l'association. Elle est fournie par les secrets GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, et n'entre jamais dans le dépôt. Sans ces secrets, la release échoue au lieu de publier un APK signé en debug.
+- L'exécutable Windows n'est pas signé : SmartScreen peut avertir au premier lancement.

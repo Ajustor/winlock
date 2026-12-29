@@ -1,4 +1,4 @@
-# BlackScreen
+# WinLock
 
 Verrou d'écran Windows laissant tourner les agents, ouvert par empreinte Android. C#/.NET 10 WinForms + Kotlin (`android/`).
 
