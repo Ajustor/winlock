@@ -57,17 +57,17 @@ Tier : medium. Dépend de : 7, 9, 10.
 `.github/workflows/release.yml` selon la section Releases de la spec.
 Vérification : un tag de préversion `v0.1.0-rc.1` produit une release avec les trois fichiers ; l'APK s'installe sur le téléphone et l'archive Windows démarre.
 
-## [ ] 12. Verrouillage depuis le téléphone
+## [x] 12. Verrouillage depuis le téléphone
 Dépend de : 9, 11. Demande de l'utilisateur. Portée Bluetooth uniquement. Un seul appui, sans empreinte : seconde clef Keystore sans biométrie, échangée à l'association, qui ne peut que verrouiller. Le déverrouillage exige toujours l'empreinte. Une nouvelle association est nécessaire.
-Vérification : verrouillage depuis l'app ; la clef de verrouillage est refusée pour déverrouiller.
+Vérification : verrouillage depuis l'app ; la clef de verrouillage est refusée pour déverrouiller. Code relu et testé ; essais physiques 34 et 40 à 44 à faire.
 
-## [ ] 13. Verrouillage à la perte du téléphone
-Dépend de : 12. Demande de l'utilisateur. Si le PC perd la connexion avec le téléphone, il se verrouille. À concevoir : connexion maintenue, délai de grâce, consommation du téléphone, veille du PC.
-Vérification : s'éloigner verrouille ; une coupure brève ne verrouille pas.
+## [x] 13. Verrouillage à la perte du téléphone
+Dépend de : 12. Demande de l'utilisateur. Si le PC perd la connexion avec le téléphone, il se verrouille. Conception dans SPEC.md.
+Vérification : s'éloigner verrouille ; une coupure brève ne verrouille pas. Code relu et testé ; essais physiques 35 à 39 à faire, le 35 en premier.
 
-## [ ] 14. Widget Android
+## [x] 14. Widget Android
 Dépend de : 12. Demande de l'utilisateur. Verrouiller en un appui ; déverrouiller ouvre l'invite d'empreinte.
-Vérification : les deux actions depuis l'écran d'accueil.
+Vérification : les deux actions depuis l'écran d'accueil. Code relu et testé ; essais physiques 43 à 52 à faire.
 
 ## [ ] 15. Personnalisation de l'écran de verrouillage
 Dépend de : 9, 11. Demande de l'utilisateur : image de fond, couleurs, message, horloge et disposition. Maquette à valider avant le code.

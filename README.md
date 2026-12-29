@@ -14,6 +14,8 @@ WinLock empêche un passant ou un collègue de toucher à votre session. **Il ne
 - L'écran noir n'apparaît pas dans les captures d'écran. Une notification peut s'afficher par-dessus.
 - L'écran tactile et le stylet n'ont pas été testés.
 - WinLock empêche la mise en veille automatique pendant le verrouillage. Le capot et le bouton d'alimentation gardent leur effet habituel, et la veille suspend vos programmes.
+- Le verrouillage automatique quand le téléphone s'éloigne arrive 30 à 45 s après la perte du Bluetooth, dont la portée traverse les murs. Il ne remplace pas un verrouillage volontaire.
+- Qui tient votre téléphone déverrouillé peut verrouiller le PC, mais pas l'ouvrir sans votre empreinte.
 - Android seulement, un seul téléphone par PC. L'ajout d'une empreinte sur le téléphone oblige à refaire l'association.
 
 ## Il vous faut
@@ -53,8 +55,11 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 ## Utiliser
 
 - **Verrouiller** : Ctrl+Alt+Maj+L, ou « Verrouiller » dans le menu du cadenas.
+- **Verrouiller depuis le téléphone**, à portée Bluetooth : « Verrouiller » dans l'application, sans empreinte.
 - **Déverrouiller** : ouvrez WinLock sur le téléphone, appuyez sur « Déverrouiller », posez votre doigt.
 - **Secours, sans téléphone** : Ctrl+Alt+Suppr, attendez l'écran de verrouillage de Windows, puis saisissez votre PIN.
+- **Widget** : appui long sur l'écran d'accueil du téléphone, « Widgets », puis WinLock. Il verrouille en un appui et déverrouille avec votre empreinte, sans ouvrir l'application.
+- **Quand le téléphone s'éloigne**, ou que son Bluetooth s'éteint, le PC se verrouille seul. Pour l'éviter, décochez « Verrouiller si le téléphone s'éloigne » dans le menu du cadenas. Si vous ouvrez la session avec votre PIN sans le téléphone, le PC ne se reverrouille pas.
 
 « Quitter » arrête WinLock jusqu'à la prochaine ouverture de session. Pour le relancer avant, ouvrez `C:\Program Files\WinLock\WinLock.App.exe`.
 
@@ -64,6 +69,8 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 |---|---|
 | « PC injoignable » sur le téléphone | Rapprochez-vous, vérifiez que le Bluetooth du PC est activé et que le cadenas est présent. |
 | « Ce PC n'est plus appairé » | Appairez de nouveau les deux appareils dans leurs paramètres Bluetooth. |
+| « Associez de nouveau » en voulant verrouiller | L'association date d'une version qui ne savait pas verrouiller à distance. Refaites-la avec « Associer un autre PC ». |
+| « Résultat inconnu » après un verrouillage | Le PC n'a pas confirmé : vérifiez son écran. |
 | « Vos empreintes ont changé » | Refaites l'association avec « Associer un autre PC ». |
 | « Le raccourci Ctrl+Alt+Maj+L est déjà utilisé » | Verrouillez depuis le menu du cadenas, ou quittez l'autre programme puis relancez WinLock. |
 | Pas de cadenas après l'ouverture de session | Ouvrez `C:\Program Files\WinLock\WinLock.App.exe`, puis lisez le journal. |
@@ -73,7 +80,7 @@ Les journaux sont dans `%LOCALAPPDATA%\WinLock\logs` : `winlock.log` pour l'appl
 
 ## Mettre à jour
 
-Quittez WinLock par son menu, extrayez la nouvelle archive dans un **nouveau** dossier, puis double-cliquez sur `Installer.cmd`. L'association est conservée. En cas d'échec, la version précédente reste en place. Sur le téléphone, ouvrez le nouvel `.apk`.
+Quittez WinLock par son menu, extrayez la nouvelle archive dans un **nouveau** dossier, puis double-cliquez sur `Installer.cmd`. L'association est conservée. En cas d'échec, la version précédente reste en place. Sur le téléphone, ouvrez le nouvel `.apk`. Mettez toujours les deux applications à jour ensemble.
 
 ## Désinstaller
 
