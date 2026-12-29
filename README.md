@@ -21,12 +21,13 @@ WinLock empêche un passant ou un collègue de toucher à votre session. **Il ne
 ## Il vous faut
 
 - Windows 11, 64 bits, version 22H2 ou plus récente, avec le Bluetooth.
+- **.NET 10 Desktop Runtime, version x64**, gratuit : sur la [page de Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0), colonne « .NET Desktop Runtime », ligne Windows, choisissez « x64 ». L'installateur de WinLock vérifie sa présence.
 - Un compte Windows administrateur, protégé par un PIN ou un mot de passe : c'est votre sortie de secours.
 - Un téléphone sous Android 12 ou plus récent, avec une empreinte enregistrée.
 
 ## Installer
 
-Sur la [page des versions](https://github.com/Ajustor/winlock/releases), téléchargez l'archive `WinLock-…-win-x64.zip`, le fichier `WinLock-….apk` et `SHA256SUMS.txt`.
+Sur la [page des versions](https://github.com/Ajustor/winlock/releases), téléchargez l'installateur `WinLock-…-win-x64.msi`, le fichier `WinLock-….apk` et `SHA256SUMS.txt`.
 
 **Vérifier les fichiers.** WinLock n'est pas signé : Windows ne peut pas vous dire d'où il vient. Dans PowerShell, depuis le dossier des téléchargements, les valeurs doivent être celles de `SHA256SUMS.txt`, sans tenir compte des majuscules :
 
@@ -37,9 +38,10 @@ Get-Content SHA256SUMS.txt
 
 **Sur le PC**
 
-1. Extrayez toute l'archive dans un nouveau dossier.
-2. Double-cliquez sur `Installer.cmd`. Si Windows affiche un avertissement, choisissez « Informations complémentaires », puis « Exécuter quand même ».
-3. Acceptez la demande d'autorisation, puis le lancement de WinLock.
+1. **Si vous avez la version 0.1.0-rc.1**, installée depuis une archive ZIP, désinstallez-la d'abord : double-cliquez sur `Desinstaller.cmd` dans `C:\Program Files\WinLock` et gardez l'association du téléphone.
+2. Double-cliquez sur le fichier `.msi`, sans « Exécuter en tant qu'administrateur ». Si Windows affiche un avertissement, choisissez « Informations complémentaires », puis « Exécuter quand même ».
+3. Cliquez sur « Installer » et acceptez la demande d'autorisation, qui indique un éditeur inconnu.
+4. Laissez « Lancer WinLock » coché et cliquez sur « Terminer ».
 
 Un cadenas apparaît dans la zone de notification, parfois derrière la flèche « ^ ». WinLock démarre ensuite à chaque ouverture de votre session, sans rien demander.
 
@@ -61,7 +63,7 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 - **Widget** : appui long sur l'écran d'accueil du téléphone, « Widgets », puis WinLock. Il verrouille en un appui et déverrouille avec votre empreinte, sans ouvrir l'application.
 - **Quand le téléphone s'éloigne**, ou que son Bluetooth s'éteint, le PC se verrouille seul. Pour l'éviter, décochez « Verrouiller si le téléphone s'éloigne » dans le menu du cadenas. Si vous ouvrez la session avec votre PIN sans le téléphone, le PC ne se reverrouille pas.
 
-« Quitter » arrête WinLock jusqu'à la prochaine ouverture de session. Pour le relancer avant, ouvrez `C:\Program Files\WinLock\WinLock.App.exe`.
+« Quitter » arrête WinLock jusqu'à la prochaine ouverture de session. Pour le relancer avant, ouvrez WinLock depuis le menu Démarrer : Windows demande alors votre autorisation.
 
 ## En cas de problème
 
@@ -73,18 +75,21 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 | « Résultat inconnu » après un verrouillage | Le PC n'a pas confirmé : vérifiez son écran. |
 | « Vos empreintes ont changé » | Refaites l'association avec « Associer un autre PC ». |
 | « Le raccourci Ctrl+Alt+Maj+L est déjà utilisé » | Verrouillez depuis le menu du cadenas, ou quittez l'autre programme puis relancez WinLock. |
-| Pas de cadenas après l'ouverture de session | Ouvrez `C:\Program Files\WinLock\WinLock.App.exe`, puis lisez le journal. |
+| Pas de cadenas après l'ouverture de session | Ouvrez WinLock depuis le menu Démarrer, puis lisez le journal. |
+| L'installation s'arrête sans explication | Relancez-la avec `msiexec /i WinLock-….msi /l*v journal.txt`, puis cherchez « returned actual error code » dans `journal.txt`. Les codes sont expliqués dans [Refusal.cs](installer/WinLock.Setup/Refusal.cs). |
 | Windows bloque WinLock sans proposer « Exécuter quand même » | Le Contrôle intelligent des applications refuse les programmes non signés. Il n'a pas d'exception : WinLock ne peut pas fonctionner tant qu'il est activé. |
 
 Les journaux sont dans `%LOCALAPPDATA%\WinLock\logs` : `winlock.log` pour l'application, `guardian.log` pour le gardien. Ils ne contiennent pas ce que vous tapez, seulement le nombre de touches bloquées.
 
 ## Mettre à jour
 
-Quittez WinLock par son menu, extrayez la nouvelle archive dans un **nouveau** dossier, puis double-cliquez sur `Installer.cmd`. L'association est conservée. En cas d'échec, la version précédente reste en place. Sur le téléphone, ouvrez le nouvel `.apk`. Mettez toujours les deux applications à jour ensemble.
+Quittez WinLock par son menu, puis double-cliquez sur le nouveau fichier `.msi`. L'installateur ne ferme jamais WinLock : tant qu'il tourne, il vous demande de le quitter. L'association est conservée. En cas d'échec, la version précédente reste en place. Pour revenir à une version plus ancienne, désinstallez d'abord WinLock. Sur le téléphone, ouvrez le nouvel `.apk`. Mettez toujours les deux applications à jour ensemble.
 
 ## Désinstaller
 
-Quittez WinLock, puis double-cliquez sur `Desinstaller.cmd` dans `C:\Program Files\WinLock`. Le programme demande s'il faut aussi supprimer l'association et les journaux ; par défaut, il les garde.
+Quittez WinLock par son menu, puis ouvrez Paramètres > Applications > Applications installées, WinLock, « Désinstaller ».
+
+L'association et les journaux sont conservés. Pour les supprimer aussi, appuyez sur Win+R, saisissez `%LOCALAPPDATA%`, puis supprimez le dossier `WinLock`.
 
 Sur le téléphone, appui long sur l'icône de WinLock, puis « Désinstaller ».
 
@@ -95,7 +100,7 @@ Il faut le SDK .NET indiqué dans `global.json`, PowerShell 7 et, pour l'applica
 ```powershell
 dotnet build
 dotnet test
-./tools/package.ps1 -Version 0.1.0 -OutputDirectory publish/paquet   # archive Windows
+./tools/package.ps1 -Version 0.1.0 -OutputDirectory publish/paquet   # installateur Windows
 cd android; ./gradlew assembleDebug testDebugUnitTest
 ```
 

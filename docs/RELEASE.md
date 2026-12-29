@@ -1,6 +1,6 @@
 # Publier une version
 
-Un tag `vX.Y.Z` (finale) ou `vX.Y.Z-rc.N` (préversion) poussé sur GitHub lance `.github/workflows/release.yml` : tests des deux apps, archive Windows, APK signé, puis release avec les deux fichiers et `SHA256SUMS.txt`. Les règles sont dans [SPEC.md](SPEC.md), section Releases.
+Un tag `vX.Y.Z` (finale) ou `vX.Y.Z-rc.N` (préversion) poussé sur GitHub lance `.github/workflows/release.yml` : tests des deux apps, installateur Windows `.msi`, APK signé, puis release avec les deux fichiers et `SHA256SUMS.txt`. Les règles sont dans [SPEC.md](SPEC.md), section Releases.
 
 Commandes pour PowerShell 7, à la racine du dépôt.
 
@@ -61,6 +61,8 @@ gh run list --workflow release.yml --limit 1
 gh run watch
 ```
 
+Le numéro inscrit dans le `.msi` est différent, car Windows Installer ne compare que trois nombres : `0.1.0-rc.2` devient `0.1.2`, et `0.1.0` devient `0.1.99` (`./tools/msi-version.ps1`). Paramètres affiche le vrai numéro. Le premier nombre d'une version ne peut pas dépasser 255.
+
 Pour une version finale, mêmes commandes avec `$tag = 'v0.1.0'`, une fois la dernière rc essayée sur le téléphone et sur le PC.
 
 À la première release, compare l'empreinte SHA-256 affichée par l'étape « Verify the signature and the version » avec celle notée plus haut (`keytool` l'écrit en majuscules avec des `:`). Si une app compilée en debug est déjà sur le téléphone, désinstalle-la d'abord, puis refais l'association : sa signature est différente.
@@ -82,4 +84,6 @@ git tag -d v0.1.0
 git push origin --delete v0.1.0
 ```
 
-Ne réutilise jamais un tag déjà publié : quelqu'un peut avoir installé ses fichiers.
+Ne réutilise jamais un tag déjà publié : quelqu'un peut avoir installé ses fichiers, et le `.msi` refuse de remplacer une version par une autre de même numéro.
+
+**Ne change jamais l'`UpgradeCode`** de `installer/WinLock.Msi/Package.wxs` : les mises à jour ne trouveraient plus la version installée.

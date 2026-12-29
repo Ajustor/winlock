@@ -1,0 +1,127 @@
+<!--
+  WinLock in C:\Program Files\WinLock, for all the users of the PC.
+
+  Never stops, closes nor restarts a program, nor the PC: under the black screen, WinLock ending would open the session of
+  the user. The installation refuses to go on instead.
+
+  Order of an installation or an update:
+    checks, as the user, before Windows asks for the rights and again just before the changes;
+    then, elevated, in one transaction: removal of the previous version, GuardInstall, copy, RegisterTask.
+  Order of a removal: CheckRunning as the user; then, elevated: GuardRemoval, RemoveTask, removal of the files.
+  A repair is refused: anyone may ask for one, and it would run elevated programs.
+
+  Identifiers of folders and of our properties have lowercase letters on purpose: the command line of msiexec can only set
+  names all in capitals. The two exceptions are the properties of the Upgrade table, which the format requires.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="WinLock $(ReleaseVersion)"
+    Manufacturer="Ajustor"
+    Version="$(MsiVersion)"
+    UpgradeCode="{6F1C2B0E-3D0C-4F0B-9E57-6B1B4E0B7A52}"
+    Language="1036"
+    Codepage="1252"
+    Scope="perMachine"
+    InstallerVersion="500">
+    <SummaryInformation Description="WinLock $(ReleaseVersion)" Codepage="1252" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Restart Manager would close WinLock, without asking in silent mode. A PC that restarts loses its programs.
+         Set again by the sequences: the command line of msiexec cannot change it. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="MSIDISABLERMRESTART" Value="1" />
+    <Property Id="REBOOT" Value="ReallySuppress" />
+    <SetProperty Action="NeverCloseProgram" Id="MSIRESTARTMANAGERCONTROL" Value="Disable" Before="FindRelatedProducts" Sequence="both" />
+    <SetProperty Action="NeverRestartProgram" Id="MSIDISABLERMRESTART" Value="1" Before="FindRelatedProducts" Sequence="both" />
+    <SetProperty Action="NeverRestartWindows" Id="REBOOT" Value="ReallySuppress" Before="FindRelatedProducts" Sequence="both" />
+
+    <!-- Also copies a library that is older than the installed one: the folder is only ours. -->
+    <SetProperty Action="CopyEveryFile" Id="REINSTALLMODE" Value="amus" Before="CostInitialize" Sequence="execute" Condition="NOT Installed" />
+
+    <Icon Id="WinLock.ico" SourceFile="WinLock.ico" />
+    <Property Id="ARPPRODUCTICON" Value="WinLock.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Ajustor/winlock" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <!-- One version at a time. A rebuild of the same version is another product: refused like a newer one. -->
+    <Upgrade Id="{6F1C2B0E-3D0C-4F0B-9E57-6B1B4E0B7A52}">
+      <UpgradeVersion Property="OLDERVERSION" Minimum="0.0.0" IncludeMinimum="yes" Maximum="$(MsiVersion)" IncludeMaximum="no" />
+      <UpgradeVersion Property="NEWERVERSION" Minimum="$(MsiVersion)" IncludeMinimum="yes" OnlyDetect="yes" />
+    </Upgrade>
+    <Launch Condition="Installed OR NOT NEWERVERSION" Message="!(loc.NewerVersion)" />
+    <Launch Condition="Installed OR ALLUSERS=1" Message="!(loc.OnlyForAllUsers)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="WinLockFolder" Name="WinLock" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="WinLock" Display="hidden" AllowAbsent="no" AllowAdvertise="no">
+      <Component Directory="WinLockFolder">
+        <File Id="WinLockApp" Source="$(ContentDirectory)\WinLock.App.exe" KeyPath="yes">
+          <!-- Not advertised: that kind of shortcut starts a repair. -->
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="WinLock" Description="!(loc.ShortcutDescription)"
+            Icon="WinLock.ico" WorkingDirectory="WinLockFolder" Advertise="no" />
+        </File>
+      </Component>
+      <Files Directory="WinLockFolder" Include="$(ContentDirectory)\**">
+        <Exclude Files="$(ContentDirectory)\WinLock.App.exe" />
+      </Files>
+    </Feature>
+
+    <!-- Kept in the package, never installed. An exit code other than 0 stops the installation. -->
+    <Binary Id="Setup" SourceFile="$(SetupProgram)" />
+
+    <CustomAction Id="CheckWindows" BinaryRef="Setup" ExeCommand="check-windows [UILevel]" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckDotNetDesktop10" BinaryRef="Setup" ExeCommand="check-dotnet [UILevel]" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckAccount" BinaryRef="Setup" ExeCommand="check-account [UILevel] [UserSID]" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckExisting" BinaryRef="Setup" ExeCommand="check-existing [UILevel] [UpgradeCode]" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckRunning" BinaryRef="Setup" ExeCommand="check-running [UILevel]" Execute="immediate" Return="check" />
+    <CustomAction Id="RefuseRepair" Error="!(loc.NoRepair)" />
+
+    <CustomAction Id="GuardInstall" BinaryRef="Setup" ExeCommand="guard-install [UserSID]" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="GuardRemoval" BinaryRef="Setup" ExeCommand="guard-removal" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="RegisterTask" BinaryRef="Setup" ExeCommand="register-task [UserSID]" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="RemoveTask" BinaryRef="Setup" ExeCommand="remove-task" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="UndoRegisterTask" BinaryRef="Setup" ExeCommand="restore-task" Execute="rollback" Impersonate="no" Return="ignore" />
+    <CustomAction Id="UndoRemoveTask" BinaryRef="Setup" ExeCommand="restore-task" Execute="rollback" Impersonate="no" Return="ignore" />
+    <CustomAction Id="ForgetTask" BinaryRef="Setup" ExeCommand="forget-task" Execute="commit" Impersonate="no" Return="ignore" />
+
+    <!-- From the last dialog, as the user. -->
+    <CustomAction Id="StartWinLock" BinaryRef="Setup" ExeCommand="start" Execute="immediate" Return="ignore" />
+
+    <InstallUISequence>
+      <Custom Action="CheckWindows" After="WelcomeDialog" Condition="NOT Installed" />
+      <Custom Action="CheckDotNetDesktop10" After="CheckWindows" Condition="NOT Installed" />
+      <Custom Action="CheckAccount" After="CheckDotNetDesktop10" Condition="NOT Installed" />
+      <Custom Action="CheckExisting" After="CheckAccount" Condition="NOT Installed" />
+      <Custom Action="CheckRunning" After="CheckExisting" Condition="NOT Installed OR REMOVE" />
+    </InstallUISequence>
+
+    <InstallExecuteSequence>
+      <Custom Action="RefuseRepair" After="LaunchConditions" Condition="Installed AND NOT REMOVE" />
+      <Custom Action="CheckWindows" After="RefuseRepair" Condition="NOT Installed" />
+      <Custom Action="CheckDotNetDesktop10" After="CheckWindows" Condition="NOT Installed" />
+      <Custom Action="CheckAccount" After="CheckDotNetDesktop10" Condition="NOT Installed" />
+      <Custom Action="CheckExisting" After="CheckAccount" Condition="NOT Installed" />
+      <!-- During an update, the new version has already asked. -->
+      <Custom Action="CheckRunning" After="CheckExisting" Condition="NOT UPGRADINGPRODUCTCODE" />
+
+      <!-- In the transaction: a failure gives the previous version back. Its own GuardRemoval runs before its files go. -->
+      <RemoveExistingProducts After="InstallInitialize" />
+      <Custom Action="GuardRemoval" After="RemoveExistingProducts" Condition="REMOVE=&quot;ALL&quot;" />
+      <Custom Action="GuardInstall" After="GuardRemoval" Condition="NOT Installed" />
+
+      <!-- An update keeps the task until the new version replaces it. -->
+      <Custom Action="UndoRemoveTask" After="GuardInstall" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RemoveTask" After="UndoRemoveTask" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+
+      <!-- Last, once everything else is in place. -->
+      <Custom Action="UndoRegisterTask" Before="RegisterTask" Condition="NOT Installed" />
+      <Custom Action="RegisterTask" Before="ForgetTask" Condition="NOT Installed" />
+      <Custom Action="ForgetTask" Before="InstallFinalize" Condition="NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <UIRef Id="Dialogs" />
+  </Package>
+</Wix>

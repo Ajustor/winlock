@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="fr-FR" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WindowTitle" Value="[ProductName]" />
+  <String Id="ShortcutDescription" Value="Verrouille l'écran sans arrêter vos programmes" />
+
+  <String Id="Install" Value="&amp;Installer" />
+  <String Id="Cancel" Value="Annuler" />
+  <String Id="Close" Value="&amp;Fermer" />
+  <String Id="Finish" Value="&amp;Terminer" />
+  <String Id="Retry" Value="&amp;Réessayer" />
+  <String Id="Ignore" Value="I&amp;gnorer" />
+  <String Id="Ok" Value="OK" />
+  <String Id="Yes" Value="&amp;Oui" />
+  <String Id="No" Value="&amp;Non" />
+
+  <String Id="WelcomeTitle" Value="Installer WinLock" />
+  <String Id="WelcomeText" Value="[ProductName] sera installé pour tous les utilisateurs de ce PC et démarrera à chaque ouverture de votre session.&#13;&#10;&#13;&#10;Si WinLock est déjà installé, il sera mis à jour. L'association du téléphone est conservée.&#13;&#10;&#13;&#10;Windows demandera votre autorisation." />
+
+  <String Id="InstalledTitle" Value="WinLock est déjà installé" />
+  <String Id="InstalledText" Value="Cette version est déjà sur ce PC.&#13;&#10;&#13;&#10;Pour la désinstaller, ouvrez Paramètres > Applications > Applications installées." />
+
+  <String Id="ProgressTitle" Value="Un instant…" />
+  <String Id="CancelText" Value="Voulez-vous vraiment annuler ?" />
+
+  <String Id="SuccessTitle" Value="WinLock est installé" />
+  <String Id="SuccessText" Value="Un cadenas apparaît dans la zone de notification, parfois derrière la flèche « ^ ».&#13;&#10;&#13;&#10;Pour associer votre téléphone : clic droit sur le cadenas, puis « Associer un téléphone »." />
+  <String Id="StartNow" Value="&amp;Lancer WinLock" />
+
+  <String Id="RemovedTitle" Value="WinLock est désinstallé" />
+  <String Id="RemovedText" Value="L'association du téléphone et les journaux sont conservés." />
+
+  <String Id="FailureTitle" Value="L'opération n'a pas abouti" />
+  <String Id="FailureText" Value="Ce PC reste dans l'état où il était : si une version de WinLock était installée, elle l'est toujours." />
+
+  <String Id="CancelledTitle" Value="Opération annulée" />
+  <String Id="CancelledText" Value="Ce PC reste dans l'état où il était." />
+
+  <String Id="ExtractedTitle" Value="Les fichiers sont extraits" />
+  <String Id="ExtractedText" Value="WinLock n'est pas installé pour autant." />
+
+  <String Id="FilesInUseText" Value="Des programmes utilisent les fichiers de WinLock. Fermez-les, puis choisissez « Réessayer »." />
+  <String Id="UnknownError" Value="Erreur inconnue" />
+
+  <!-- [2] is the name of the custom action, also found in the log. -->
+  <String Id="StepFailed" Value="L'étape « [2] » n'a pas abouti. Les modifications sont annulées. Si WinLock tourne, quittez-le par son menu, puis recommencez." />
+  <String Id="NewerVersion" Value="Cette version de WinLock, ou une plus récente, est déjà installée. Pour revenir à une version précédente, désinstallez d'abord WinLock." />
+  <String Id="OnlyForAllUsers" Value="WinLock s'installe pour tous les utilisateurs du PC." />
+  <String Id="NoRepair" Value="WinLock ne peut pas être réparé. Désinstallez-le, puis réinstallez-le : l'association du téléphone est conservée." />
+
+  <String Id="Checking" Value="Vérifications" />
+  <String Id="RegisteringTask" Value="Démarrage automatique à l'ouverture de la session" />
+  <String Id="RemovingTask" Value="Suppression du démarrage automatique" />
+</WixLocalization>

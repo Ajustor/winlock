@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/installer/">
+    <Project Path="installer/WinLock.Setup/WinLock.Setup.csproj" />
+    <Project Path="installer/WinLock.Setup.Tests/WinLock.Setup.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/WinLock.App/WinLock.App.csproj" />
     <Project Path="src/WinLock.Application/WinLock.Application.csproj" />

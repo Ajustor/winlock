@@ -1,0 +1,13 @@
+<!-- Built by tools/package.ps1, which gives the four properties below. Not in the solution, for that reason.
+     WiX 5.0.2: the next major versions come with the terms of the Open Source Maintenance Fee. -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>fr-FR</Cultures>
+    <DebugType>none</DebugType>
+    <DefineConstants>$(DefineConstants);ReleaseVersion=$(ReleaseVersion);MsiVersion=$(MsiVersion);ContentDirectory=$(ContentDirectory);SetupProgram=$(SetupProgram)</DefineConstants>
+    <!-- ICE43 and ICE57 take the Start menu for the one of the user. The package is only for all users, and the registry key
+         that they ask for in the profile of the user would make Windows repair WinLock for the other ones. -->
+    <SuppressIces>ICE43;ICE57</SuppressIces>
+  </PropertyGroup>
+</Project>

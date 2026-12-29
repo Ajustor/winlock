@@ -97,11 +97,11 @@ jobs:
       - name: Package
         run: ./tools/package.ps1 -Version $env:VERSION -OutputDirectory (Join-Path $env:RUNNER_TEMP 'package')
 
-      - name: Upload the archive
+      - name: Upload the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
-          path: ${{ runner.temp }}/package/WinLock-${{ needs.version.outputs.version }}-win-x64.zip
+          path: ${{ runner.temp }}/package/WinLock-${{ needs.version.outputs.version }}-win-x64.msi
           if-no-files-found: error
           retention-days: 7
           overwrite: true # lets every job be run again
@@ -221,7 +221,7 @@ jobs:
       - name: Write the checksums
         working-directory: dist
         run: |
-          sha256sum "WinLock-$VERSION-win-x64.zip" "WinLock-$VERSION.apk" > ../SHA256SUMS.txt
+          sha256sum "WinLock-$VERSION-win-x64.msi" "WinLock-$VERSION.apk" > ../SHA256SUMS.txt
           mv ../SHA256SUMS.txt .
           cat SHA256SUMS.txt
 
@@ -246,5 +246,5 @@ jobs:
           fi
 
           gh release create "$TAG" \
-            "WinLock-$VERSION-win-x64.zip" "WinLock-$VERSION.apk" SHA256SUMS.txt \
+            "WinLock-$VERSION-win-x64.msi" "WinLock-$VERSION.apk" SHA256SUMS.txt \
             --verify-tag --title "WinLock $VERSION" --generate-notes --prerelease="$PRERELEASE"

@@ -7,18 +7,8 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{csproj,props,slnx,json,manifest}]
+[*.{csproj,wixproj,props,slnx,json,manifest,wxs,wxl}]
 indent_size = 2
-
-[*.cmd]
-end_of_line = crlf
-
-# Windows PowerShell 5.1 and the Notepad need the byte order mark.
-[tools/installer-check.ps1]
-charset = utf-8-bom
-
-[tools/installer/*.{ps1,txt}]
-charset = utf-8-bom
 
 [*.md]
 trim_trailing_whitespace = false

@@ -340,28 +340,38 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-C
 
 ## Installation
 
-Tâche 9. **La version installée n'a pas de libération automatique : la seule sortie de secours est Ctrl+Alt+Suppr puis PIN.** Quitter d'abord toute version de développement. Téléphone déjà appairé dans Windows.
+Tâches 9 et 17. **La version installée n'a pas de libération automatique : la seule sortie de secours est Ctrl+Alt+Suppr puis PIN.** Quitter d'abord toute version de développement. Téléphone déjà appairé dans Windows, .NET 10 Desktop Runtime x64 installé.
 
 ```powershell
 ./tools/package.ps1 -Version 0.1.0-rc.1 -OutputDirectory publish/paquet
-Expand-Archive publish/paquet/WinLock-0.1.0-rc.1-win-x64.zip publish/paquet/rc1
 ./tools/package.ps1 -Version 0.1.0-rc.2 -OutputDirectory publish/paquet
-Expand-Archive publish/paquet/WinLock-0.1.0-rc.2-win-x64.zip publish/paquet/rc2
+
+# Installe avec un journal, comme un double-clic. Lire ensuite les lignes utiles.
+function Install-WinLock([string]$Version) {
+    msiexec /i (Resolve-Path "publish\paquet\WinLock-$Version-win-x64.msi") /l*v "$env:TEMP\winlock-msi.log" | Out-Null
+}
+function Show-MsiLog { Select-String "$env:TEMP\winlock-msi.log" -Pattern 'returned actual error code', 'Error 1722', 'Erreur 1722', 'reboot' | ForEach-Object Line }
 ```
 
-Pour la recette d'une release, utiliser à la place l'archive téléchargée sur GitHub et noter les avertissements de Windows. Les essais 28 à 30 utilisent `Show-WinLockLog` et `Start-GuardianTrial`, définis plus haut.
+Pour la recette d'une release, utiliser à la place le `.msi` téléchargé sur GitHub et noter les avertissements de Windows. Les essais 28 à 30 utilisent `Show-WinLockLog` et `Start-GuardianTrial`, définis plus haut.
 
 ### 27. Première installation
 
-- **À faire** : double-cliquer sur `publish\paquet\rc1\Installer.cmd`. Refuser une première fois la demande d'autorisation, puis recommencer et accepter. Accepter le lancement. Ensuite, dans PowerShell **non élevé** :
+- **À faire** :
+  1. Si la version 0.1.0-rc.1 du ZIP est installée, la laisser et lancer `Install-WinLock 0.1.0-rc.1` : le programme doit demander de la désinstaller. Suivre ses instructions, puis « Réessayer ».
+  2. Cliquer sur « Installer » et refuser une première fois la demande d'autorisation.
+  3. Recommencer, accepter, laisser « Lancer WinLock » coché et terminer. Ensuite, dans PowerShell **non élevé** :
 
 ```powershell
 Get-Process WinLock.* | Select-Object Name, PriorityClass
 Set-Content 'C:\Program Files\WinLock\essai.txt' x
 Export-ScheduledTask WinLock
+[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+Test-Path HKLM:\SOFTWARE\WinLock
+Show-MsiLog
 ```
 
-- **Attendu** : le refus ne modifie rien. Puis accents corrects dans les deux fenêtres, cadenas affiché, deux process, sans seconde invite. L'app est en priorité `Normal`, le gardien en `High` ; une colonne vide se lit dans un terminal élevé. L'écriture est refusée. La tâche porte l'identifiant de l'utilisateur, `HighestAvailable`, `Priority` 4 et `AllowHardTerminate` `false`.
+- **Attendu** : le refus ne modifie rien. Une seule invite d'autorisation, aucune au lancement de WinLock. Cadenas affiché, deux process. L'app est en priorité `Normal`, le gardien en `High` ; une colonne vide se lit dans un terminal élevé. L'écriture est refusée. La tâche porte l'identifiant de l'utilisateur, `HighestAvailable`, `Priority` 4 et `AllowHardTerminate` `false`. `False` pour la clef de registre, rien dans le journal. WinLock est dans le menu Démarrer et dans Paramètres, avec son icône et son numéro `0.1.0-rc.1`. **Si WinLock ne démarre pas depuis la dernière fenêtre, noter le message.**
 - **Résultat** :
 
 ### 28. Fin de la tâche planifiée, sans verrouiller
@@ -386,22 +396,27 @@ Export-ScheduledTask WinLock
 
 ### 31. Mise à jour
 
-- **À faire** : WinLock lancé, double-cliquer sur `publish\paquet\rc2\Installer.cmd`. Appuyer sur Entrée sans quitter WinLock ; puis verrouiller, déverrouiller avec le téléphone, quitter par le menu et appuyer sur Entrée.
-- **Attendu** : tant que WinLock tourne, la question revient et rien n'est demandé par Windows. Ensuite, l'installation annonce la version actuelle, 0.1.0-rc.1. `Program Files` ne contient plus que `WinLock`, sans `.new` ni `.old`, et `(Get-Item 'C:\Program Files\WinLock\WinLock.App.exe').VersionInfo.ProductVersion` vaut `0.1.0-rc.2`. Le téléphone déverrouille sans nouvelle association.
+- **À faire** :
+  1. WinLock lancé, `Install-WinLock 0.1.0-rc.2`. « Réessayer » sans quitter WinLock, puis « Annuler ».
+  2. WinLock toujours lancé, essayer l'installation silencieuse dans un terminal **élevé** : `$p = Start-Process msiexec '/i <chemin du .msi> /qn' -PassThru -Wait; $p.ExitCode`.
+  3. Verrouiller et déverrouiller avec le téléphone, quitter par le menu, puis `Install-WinLock 0.1.0-rc.2` jusqu'au bout.
+  4. Relancer les deux `.msi`, rc.2 puis rc.1.
+- **Attendu** : tant que WinLock tourne, la question revient, Windows ne demande rien et WinLock n'est **jamais** fermé. L'installation silencieuse rend `1603`, sans fenêtre, WinLock toujours lancé. Ensuite, une seule ligne WinLock dans Paramètres et une seule tâche. `(Get-Item 'C:\Program Files\WinLock\WinLock.App.exe').VersionInfo.ProductVersion` vaut `0.1.0-rc.2`. Le téléphone déverrouille sans nouvelle association. Windows ne demande pas de redémarrer. À la fin, rc.2 répond « WinLock est déjà installé », rc.1 est refusée.
 - **Résultat** :
 
-### 32. Autre compte pour l'élévation
+### 32. Autre compte
 
-Seulement si un second compte administrateur existe.
+La seconde partie seulement si un second compte administrateur existe.
 
-- **À faire** : depuis un compte ordinaire, double-cliquer sur `Installer.cmd`.
-- **Attendu** : refus avant toute demande d'autorisation, car WinLock ne pourrait pas démarrer dans ce compte.
+- **À faire** : depuis un compte ordinaire, double-cliquer sur le `.msi`. Puis, depuis le compte habituel, dans un terminal ouvert avec l'autre compte administrateur, `msiexec /i <chemin du .msi>`.
+- **Attendu** : deux refus avant toute demande d'autorisation. Le premier, car WinLock ne pourrait pas démarrer dans ce compte. Le second demande un double-clic : la tâche serait pour l'autre compte.
 - **Résultat** :
 
 ### 33. Désinstallation
 
-- **À faire** : WinLock lancé, double-cliquer sur `C:\Program Files\WinLock\Desinstaller.cmd` et répondre oui. Quitter WinLock quand le programme le demande, garder l'association. Réinstaller, déverrouiller une fois avec le téléphone, puis désinstaller en supprimant l'association.
-- **Attendu** : après la première, plus de dossier `C:\Program Files\WinLock` ni de tâche (`Get-ScheduledTask WinLock` échoue), et `%LOCALAPPDATA%\WinLock` intact ; l'association marche encore après la réinstallation. Après la seconde, ce dossier a disparu aussi. Aucun message d'erreur dans la fenêtre de commande.
+- **À faire** : WinLock lancé, le désinstaller depuis Paramètres > Applications. Quitter WinLock quand le programme le demande, puis « Réessayer ». Réinstaller et déverrouiller une fois avec le téléphone. Désinstaller de nouveau.
+- **Attendu** : après chaque désinstallation, plus de dossier `C:\Program Files\WinLock`, de raccourci ni de tâche (`Get-ScheduledTask WinLock` échoue), et `%LOCALAPPDATA%\WinLock` intact. L'association marche encore après la réinstallation.
+- **Résultat** :
 
 ## Verrouillage par le téléphone et présence
 

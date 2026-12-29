@@ -1,0 +1,175 @@
+<!-- Our own dialogs: those of WiX bring pictures and a library larger than all the rest of the installer. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <UI Id="Dialogs">
+      <TextStyle Id="Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="Title" FaceName="Segoe UI" Size="12" Bold="yes" />
+      <Binary Id="PadlockIcon" SourceFile="WinLock.ico" />
+      <Property Id="DefaultUIFont" Value="Normal" />
+      <Property Id="ErrorDialog" Value="ErrorDialog" />
+      <Property Id="StartNow" Value="1" />
+
+      <Dialog Id="WelcomeDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.WelcomeTitle)" NoPrefix="yes" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="88" Text="!(loc.WelcomeText)" NoPrefix="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Install" Type="PushButton" X="170" Y="144" Width="66" Height="17" Default="yes" ElevationShield="yes" Text="!(loc.Install)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="242" Y="144" Width="66" Height="17" Cancel="yes" Text="!(loc.Cancel)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="InstalledDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.InstalledTitle)" NoPrefix="yes" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="88" Text="!(loc.InstalledText)" NoPrefix="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Close" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Close)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ProgressDialog" Width="320" Height="170" Title="!(loc.WindowTitle)" Modeless="yes">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.ProgressTitle)" NoPrefix="yes" />
+        <Control Id="Action" Type="Text" X="50" Y="50" Width="255" Height="20">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="Bar" Type="ProgressBar" X="50" Y="74" Width="255" Height="10" ProgressBlocks="yes">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Cancel" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Cancel)">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+          <Publish Event="SpawnDialog" Value="CancelDialog" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="CancelDialog" Width="240" Height="85" Title="!(loc.WindowTitle)">
+        <Control Id="Text" Type="Text" X="15" Y="15" Width="210" Height="30" Text="!(loc.CancelText)" NoPrefix="yes" />
+        <Control Id="No" Type="PushButton" X="88" Y="58" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.No)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Yes" Type="PushButton" X="160" Y="58" Width="66" Height="17" Text="!(loc.Yes)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="SuccessDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Hidden="yes" Text="{\Title}!(loc.SuccessTitle)" NoPrefix="yes" ShowCondition="NOT Installed" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="70" Hidden="yes" Text="!(loc.SuccessText)" NoPrefix="yes" ShowCondition="NOT Installed" />
+        <Control Id="Start" Type="CheckBox" X="50" Y="112" Width="255" Height="14" Hidden="yes" Property="StartNow" CheckBoxValue="1" Text="!(loc.StartNow)" ShowCondition="NOT Installed" />
+        <Control Id="RemovedTitle" Type="Text" X="50" Y="14" Width="255" Height="20" Hidden="yes" Text="{\Title}!(loc.RemovedTitle)" NoPrefix="yes" ShowCondition="Installed" />
+        <Control Id="RemovedText" Type="Text" X="50" Y="38" Width="255" Height="88" Hidden="yes" Text="!(loc.RemovedText)" NoPrefix="yes" ShowCondition="Installed" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Finish)">
+          <Publish Event="DoAction" Value="StartWinLock" Order="1" Condition="NOT Installed AND StartNow=&quot;1&quot;" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="FailureDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.FailureTitle)" NoPrefix="yes" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="88" Text="!(loc.FailureText)" NoPrefix="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Close" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Close)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="CancelledDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.CancelledTitle)" NoPrefix="yes" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="88" Text="!(loc.CancelledText)" NoPrefix="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Close" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Close)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <!-- Only after "msiexec /a", which extracts the files without installing them. -->
+      <Dialog Id="ExtractedDialog" Width="320" Height="170" Title="!(loc.WindowTitle)">
+        <Control Id="Padlock" Type="Icon" X="15" Y="15" Width="24" Height="24" Text="PadlockIcon" IconSize="32" FixedSize="yes" />
+        <Control Id="Title" Type="Text" X="50" Y="14" Width="255" Height="20" Text="{\Title}!(loc.ExtractedTitle)" NoPrefix="yes" />
+        <Control Id="Text" Type="Text" X="50" Y="38" Width="255" Height="88" Text="!(loc.ExtractedText)" NoPrefix="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Close" Type="PushButton" X="242" Y="144" Width="66" Height="17" Default="yes" Cancel="yes" Text="!(loc.Close)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ErrorDialog" Width="300" Height="110" Title="!(loc.WindowTitle)" ErrorDialog="yes">
+        <Control Id="ErrorText" Type="Text" X="15" Y="15" Width="270" Height="60" Text="!(loc.UnknownError)" NoPrefix="yes" TabSkip="no" />
+        <Control Id="O" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Ok)">
+          <Publish Event="EndDialog" Value="ErrorOk" />
+        </Control>
+        <Control Id="Y" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Yes)">
+          <Publish Event="EndDialog" Value="ErrorYes" />
+        </Control>
+        <Control Id="N" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.No)">
+          <Publish Event="EndDialog" Value="ErrorNo" />
+        </Control>
+        <Control Id="R" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Retry)">
+          <Publish Event="EndDialog" Value="ErrorRetry" />
+        </Control>
+        <Control Id="I" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Ignore)">
+          <Publish Event="EndDialog" Value="ErrorIgnore" />
+        </Control>
+        <Control Id="C" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Cancel)">
+          <Publish Event="EndDialog" Value="ErrorCancel" />
+        </Control>
+        <Control Id="A" Type="PushButton" X="117" Y="84" Width="66" Height="17" Text="!(loc.Cancel)">
+          <Publish Event="EndDialog" Value="ErrorAbort" />
+        </Control>
+      </Dialog>
+
+      <!-- Asks to retry or to give up: never closes a program. The format requires a button to ignore: it is hidden. -->
+      <Dialog Id="FilesInUse" Width="320" Height="170" Title="!(loc.WindowTitle)" KeepModeless="yes">
+        <Control Id="Text" Type="Text" X="15" Y="15" Width="290" Height="30" Text="!(loc.FilesInUseText)" NoPrefix="yes" />
+        <Control Id="List" Type="ListBox" X="15" Y="48" Width="290" Height="80" Property="FileInUseProcess" Sunken="yes" TabSkip="yes" />
+        <Control Id="Line" Type="Line" X="0" Y="135" Width="320" Height="0" />
+        <Control Id="Retry" Type="PushButton" X="170" Y="144" Width="66" Height="17" Default="yes" Text="!(loc.Retry)">
+          <Publish Event="EndDialog" Value="Retry" />
+        </Control>
+        <Control Id="Ignore" Type="PushButton" X="98" Y="144" Width="66" Height="17" Hidden="yes" Disabled="yes" TabSkip="yes" Text="!(loc.Ignore)">
+          <Publish Event="EndDialog" Value="Ignore" />
+        </Control>
+        <Control Id="Exit" Type="PushButton" X="242" Y="144" Width="66" Height="17" Cancel="yes" Text="!(loc.Cancel)">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+
+      <Error Id="1722" Message="!(loc.StepFailed)" />
+
+      <ProgressText Action="CheckWindows" Message="!(loc.Checking)" />
+      <ProgressText Action="CheckDotNetDesktop10" Message="!(loc.Checking)" />
+      <ProgressText Action="CheckAccount" Message="!(loc.Checking)" />
+      <ProgressText Action="CheckExisting" Message="!(loc.Checking)" />
+      <ProgressText Action="CheckRunning" Message="!(loc.Checking)" />
+      <ProgressText Action="GuardInstall" Message="!(loc.Checking)" />
+      <ProgressText Action="GuardRemoval" Message="!(loc.Checking)" />
+      <ProgressText Action="RegisterTask" Message="!(loc.RegisteringTask)" />
+      <ProgressText Action="RemoveTask" Message="!(loc.RemovingTask)" />
+
+      <InstallUISequence>
+        <Show Dialog="WelcomeDialog" After="CostFinalize" Condition="NOT Installed" />
+        <Show Dialog="InstalledDialog" After="WelcomeDialog" Condition="Installed AND NOT REMOVE" />
+        <Show Dialog="ProgressDialog" Before="ExecuteAction" />
+        <Show Dialog="SuccessDialog" OnExit="success" />
+        <Show Dialog="FailureDialog" OnExit="error" />
+        <Show Dialog="CancelledDialog" OnExit="cancel" Condition="NOT Installed OR REMOVE" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="ProgressDialog" Before="ExecuteAction" />
+        <Show Dialog="ExtractedDialog" OnExit="success" />
+        <Show Dialog="FailureDialog" OnExit="error" />
+        <Show Dialog="CancelledDialog" OnExit="cancel" />
+      </AdminUISequence>
+    </UI>
+  </Fragment>
+</Wix>

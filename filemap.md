@@ -17,7 +17,7 @@
 - `docs/test-vectors.json` — clef de test, charges signées, codes et trames, communs aux tests .NET et Kotlin
 - `CLAUDE.md` — commandes et règles non évidentes
 - `.github/workflows/ci.yml` — build et tests à chaque push et pull request
-- `WinLock.slnx` — solution : `src/`, `tests/`
+- `WinLock.slnx` — solution : `src/`, `tests/`, `installer/` sauf le paquet WiX
 - `global.json` — version du SDK .NET
 - `Directory.Build.props` — réglages communs : nullable, analyseurs, avertissements en erreurs
 - `Directory.Packages.props` — versions des paquets NuGet, centralisées
@@ -62,9 +62,11 @@
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
 - `.github/workflows/release.yml` — release sur un tag `v*` ; mode d'emploi dans `docs/RELEASE.md`
 - `tools/release-version.ps1` — tag vers version et `versionCode`, avec auto-contrôle
-- `tools/package.ps1` — archive Windows d'une version ; appelé par la release, publication et contrôles dans un dossier temporaire
-- `tools/installer/` — contenu de l'archive : `install.ps1` (copie, droits, tâche planifiée, retour en arrière), `uninstall.ps1`, `common.ps1` partagé, lanceurs `.cmd`, `LISEZMOI.txt` ; Windows PowerShell 5.1, UTF-8 avec BOM
-- `tools/installer-check.ps1` — logique de l'installateur essayée dans un dossier temporaire ; lancé par `tests/WinLock.App.Tests/InstallerTests.cs`
+- `tools/package.ps1` — installateur `.msi` d'une version ; appelé par la release, publication et contrôles dans un dossier temporaire
+- `tools/msi-version.ps1` — version d'une release vers celle du `.msi`, avec auto-contrôle lancé par les tests de l'installateur
+- `installer/WinLock.Msi/` — paquet WiX : contenu, ordre des actions et règles de sûreté (`Package.wxs`), fenêtres (`Dialogs.wxs`), textes (`fr-FR.wxl`) ; construit par `tools/package.ps1`, hors de la solution
+- `installer/WinLock.Setup/` — programme .NET Framework 4.8 contenu dans le `.msi`, jamais installé : commandes (`Program.cs`), codes de sortie (`Refusal.cs`), contrôles (`Prerequisites`, `Account`, `InstalledFolder`, `RunningWinLock`), tâche planifiée et son retour en arrière (`Task*`)
+- `installer/WinLock.Setup.Tests/` — tests de ce programme et des règles du paquet ; n'installent, n'élèvent et ne planifient rien
 - `tools/bluetooth-off-on.ps1` — recette : Bluetooth du PC éteint puis rallumé, en différé
 - `tools/guardian-trial.ps1` — recette : arrêt ou suspension de l'app ou du gardien en différé, délai du vrai verrou
 - `tools/toast.ps1` — recette : notification Windows différée
