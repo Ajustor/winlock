@@ -12,6 +12,8 @@ namespace WinLock.Infrastructure.Input;
 /// </summary>
 internal sealed unsafe class HookThread
 {
+    private const uint PingMessage = NativeMethods.WM_APP;
+
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(1);
 
@@ -24,6 +26,8 @@ internal sealed unsafe class HookThread
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile bool _stopping;
     private uint _threadId;
+    private volatile bool _isStopped;
+    private Action? _pingAnswer;
 
     public HookThread(InputFilter filter, IEventLog log, Action<string> failed)
     {
@@ -62,7 +66,31 @@ internal sealed unsafe class HookThread
         {
             throw new TimeoutException("The hook thread did not stop in time.");
         }
+
+        // Nothing left to check. Without this, a request made during the stop would never be answered.
+        _isStopped = true;
+        AnswerPing();
     }
+
+    /// <summary>
+    /// Runs the action on this thread, between two events, to prove that it is not stuck; at once if it
+    /// has been stopped. One request at a time.
+    /// </summary>
+    public void Ping(Action answered)
+    {
+        Interlocked.Exchange(ref _pingAnswer, answered);
+        if (_isStopped)
+        {
+            AnswerPing();
+        }
+        else
+        {
+            // Fails if the thread is not ready, and answers later, or if it has died, and never answers.
+            _ = NativeMethods.PostThreadMessage(Volatile.Read(ref _threadId), PingMessage, 0, 0);
+        }
+    }
+
+    private void AnswerPing() => Interlocked.Exchange(ref _pingAnswer, null)?.Invoke();
 
     private void Run()
     {
@@ -90,6 +118,8 @@ internal sealed unsafe class HookThread
 
         try
         {
+            // A request made before this thread could receive it.
+            AnswerPing();
             Pump();
         }
         catch (Exception exception)
@@ -121,9 +151,14 @@ internal sealed unsafe class HookThread
     {
         while (!_stopping)
         {
-            if (NativeMethods.GetMessage(out _, 0, 0, 0) < 0)
+            if (NativeMethods.GetMessage(out var message, 0, 0, 0) < 0)
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
+            }
+
+            if (message.Id == PingMessage)
+            {
+                AnswerPing();
             }
         }
     }
@@ -171,7 +206,7 @@ internal sealed unsafe class HookThread
         if (code >= 0)
         {
             var data = (NativeMethods.KeyboardHookData*)lParam;
-            if (s_filter!.OnKeyboard(data->VirtualKey, data->Flags))
+            if (s_filter!.OnKeyboard(data->VirtualKey, data->Flags, data->ExtraInfo))
             {
                 return 1;
             }

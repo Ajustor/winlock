@@ -12,6 +12,7 @@ public sealed class LockControllerTests : IDisposable
     private readonly FakeLockScreen _screen;
     private readonly FakeInputBlocker _input;
     private readonly FakeWindowsSession _session;
+    private readonly FakeGuardianLink _guardian;
     private readonly FakeEventLog _log = new();
     private readonly PairingWindow _pairing = new(new FakeTimeProvider());
     private readonly LockController _controller;
@@ -22,8 +23,16 @@ public sealed class LockControllerTests : IDisposable
         _screen = new FakeLockScreen(_journal);
         _input = new FakeInputBlocker(_journal);
         _session = new FakeWindowsSession(_journal);
+        _guardian = new FakeGuardianLink(_journal);
         _controller = new LockController(
-            _screen, _input, _session, new FakePowerManager(_journal), _pairing, _log, () => _journal.Record("before"));
+            _screen,
+            _input,
+            _session,
+            new FakePowerManager(_journal),
+            _guardian,
+            _pairing,
+            _log,
+            () => _journal.Record("before"));
         _controller.ReleaseFailed += () => _releaseFailures++;
     }
 
@@ -35,7 +44,7 @@ public sealed class LockControllerTests : IDisposable
         Assert.True(await _controller.LockAsync());
 
         Assert.Equal(LockState.Locked, _controller.State);
-        Assert.Equal(["before", "session.Watch", "input.Block", "screen.Show", "power.KeepAwake"], _journal.Calls);
+        Assert.Equal(["before", "guardian.Arm", "session.Watch", "input.Block", "screen.Show", "power.KeepAwake"], _journal.Calls);
     }
 
     [Fact]
@@ -47,7 +56,7 @@ public sealed class LockControllerTests : IDisposable
         Assert.True(await _controller.UnlockByPhoneAsync());
 
         Assert.Equal(LockState.Unlocked, _controller.State);
-        Assert.Equal(["session.Unwatch", "screen.Hide", "input.Unblock", "power.AllowSleep"], _journal.Calls);
+        Assert.Equal(["session.Unwatch", "guardian.Disarm", "screen.Hide", "input.Unblock", "power.AllowSleep"], _journal.Calls);
         Assert.False(await _controller.UnlockByPhoneAsync());
     }
 
@@ -81,6 +90,7 @@ public sealed class LockControllerTests : IDisposable
     [InlineData("input")]
     [InlineData("session")]
     [InlineData("desktop")]
+    [InlineData("guardian")]
     [InlineData("reported")]
     public async Task AnAnomalyAsksForWindowsAndKeepsTheProtectionUntilConfirmed(string source)
     {
@@ -100,7 +110,7 @@ public sealed class LockControllerTests : IDisposable
         _session.RaiseUnlocked();
         await _controller.DrainAsync();
         Assert.Equal(LockState.Unlocked, _controller.State);
-        Assert.Equal(["input.Unblock", "screen.Hide", "input.Unblock", "power.AllowSleep"], _journal.Calls);
+        Assert.Equal(["input.Unblock", "guardian.Disarm", "screen.Hide", "input.Unblock", "power.AllowSleep"], _journal.Calls);
     }
 
     [Theory]
@@ -108,6 +118,7 @@ public sealed class LockControllerTests : IDisposable
     [InlineData("input")]
     [InlineData("session")]
     [InlineData("desktop")]
+    [InlineData("guardian")]
     [InlineData("reported")]
     public async Task AnAnomalyWhileUnlockedDoesNothing(string source)
     {
@@ -183,6 +194,7 @@ public sealed class LockControllerTests : IDisposable
     }
 
     [Theory]
+    [InlineData("guardian.Arm")]
     [InlineData("session.Watch")]
     [InlineData("input.Block")]
     [InlineData("screen.Show")]
@@ -404,6 +416,82 @@ public sealed class LockControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task AMissingGuardianIsReportedToWindowsBeforeAnythingElse()
+    {
+        _journal.Fail("guardian.Arm");
+
+        Assert.False(await _controller.LockAsync());
+
+        Assert.Equal(["before", "guardian.Arm", "session.RequestLock"], _journal.Calls.Take(3));
+    }
+
+    [Fact]
+    public async Task TheGuardianStaysArmedUntilTheSessionIsLegitimatelyOpen()
+    {
+        await LockAsync();
+        _session.RaiseSecureDesktop();
+        _session.RaiseLocked();
+        await _controller.DrainAsync();
+        Assert.DoesNotContain("guardian.Disarm", _journal.Calls);
+
+        _session.RaiseUnlocked();
+        await _controller.DrainAsync();
+        Assert.Single(_journal.Calls, "guardian.Disarm");
+    }
+
+    [Fact]
+    public async Task WindowsLockWhileUnlockedLeavesTheGuardianAlone()
+    {
+        _session.RaiseLocked();
+        _session.RaiseUnlocked();
+        await _controller.DrainAsync();
+
+        Assert.DoesNotContain(_journal.Calls, call => call.StartsWith("guardian", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AGuardianThatDoesNotDisarmDoesNotKeepTheScreenBlack()
+    {
+        await LockAsync();
+        _journal.Fail("guardian.Disarm");
+
+        Assert.True(await _controller.UnlockByPhoneAsync());
+
+        Assert.Equal(0, _releaseFailures);
+        Assert.Contains("screen.Hide", _journal.Calls);
+        Assert.Contains("input.Unblock", _journal.Calls);
+    }
+
+    [Fact]
+    public async Task ALossReportedAfterTheUnlockDoesNotLockWindows()
+    {
+        await LockAsync();
+        var unlocking = _controller.UnlockByPhoneAsync();
+        _guardian.RaiseFailed();
+
+        Assert.True(await unlocking);
+        await _controller.DrainAsync();
+        Assert.Equal(LockState.Unlocked, _controller.State);
+        Assert.DoesNotContain("session.RequestLock", _journal.Calls);
+    }
+
+    [Fact]
+    public async Task ThePingIsAnsweredOnlyWhenTheQueueMoves()
+    {
+        using var release = new ManualResetEventSlim();
+        using var answered = new ManualResetEventSlim();
+        _journal.During["screen.Show"] = () => release.Wait(TestContext.Current.CancellationToken);
+        var locking = _controller.LockAsync();
+
+        _controller.Ping(answered.Set);
+        Assert.False(answered.Wait(100, TestContext.Current.CancellationToken));
+
+        release.Set();
+        Assert.True(await locking);
+        Assert.True(answered.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task ARequestAfterDisposalIsRefused()
     {
         Assert.True(await _controller.StopAsync());
@@ -431,6 +519,9 @@ public sealed class LockControllerTests : IDisposable
                 break;
             case "session":
                 _session.RaiseFailed();
+                break;
+            case "guardian":
+                _guardian.RaiseFailed();
                 break;
             case "desktop":
                 _session.RaiseSecureDesktop();

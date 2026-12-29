@@ -23,12 +23,13 @@ public sealed class FileLog : IEventLog, IDisposable
 
     /// <param name="directory">Created if needed.</param>
     /// <param name="maxBytes">Size of a full file.</param>
-    public FileLog(string directory, int maxBytes = DefaultMaxBytes)
+    /// <param name="name">Name of the file, without extension. Two processes must not share one.</param>
+    public FileLog(string directory, int maxBytes = DefaultMaxBytes, string name = "winlock")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-        _path = Path.Combine(Path.GetFullPath(directory), "winlock.log");
-        _previousPath = Path.Combine(Path.GetFullPath(directory), "winlock.previous.log");
+        _path = Path.Combine(Path.GetFullPath(directory), $"{name}.log");
+        _previousPath = Path.Combine(Path.GetFullPath(directory), $"{name}.previous.log");
         _maxBytes = maxBytes;
     }
 

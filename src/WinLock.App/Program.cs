@@ -3,6 +3,7 @@ using WinLock.App.Pairing;
 using WinLock.App.Startup;
 using WinLock.App.Tray;
 using WinLock.Application.Connections;
+using WinLock.Application.Guarding;
 using WinLock.Application.Locking;
 using WinLock.Application.Pairing;
 using WinLock.Application.Ports;
@@ -10,6 +11,7 @@ using WinLock.Application.Unlocking;
 using WinLock.Domain;
 using WinLock.Infrastructure.Bluetooth;
 using WinLock.Infrastructure.Cryptography;
+using WinLock.Infrastructure.Guarding;
 using WinLock.Infrastructure.Input;
 using WinLock.Infrastructure.Logging;
 using WinLock.Infrastructure.Power;
@@ -53,8 +55,13 @@ internal static class Program
         using var context = new WindowsFormsSynchronizationContext();
         SynchronizationContext.SetSynchronizationContext(context);
 
+        using var guardian = new GuardianLink(log);
+
+        // Only debug builds accept the option. The guardian knows nothing of it: it is disarmed like after
+        // an unlock, over a channel that no other program can use.
         var devRelease = options.ReleaseAfterSeconds is { } seconds
-            ? new DevRelease(seconds, () => ExitCode.Kill(ExitCode.DevRelease))
+            ? new DevRelease(seconds, () => DevRelease.Terminate(
+                guardian.Disarm, () => ExitCode.Kill(ExitCode.DevRelease), TimeSpan.FromMilliseconds(500)))
             : null;
         var ui = new UiThread(context);
         using var screen = new LockScreen(ui, () => devRelease?.RemainingSeconds);
@@ -66,6 +73,7 @@ internal static class Program
             input,
             session,
             new PowerManager(),
+            guardian,
             pairingWindow,
             log,
             beforeLock: devRelease is null ? null : devRelease.Arm);
@@ -81,6 +89,20 @@ internal static class Program
             Dialogs.ShowStartFailure();
             return ExitCode.Failure;
         }
+
+        guardian.Unavailable += () => ui.Post(() =>
+        {
+            if (controller.State == LockState.Unlocked)
+            {
+                Dialogs.ShowGuardianUnavailable();
+            }
+        });
+        guardian.Start(
+        [
+            new Responder("lock queue", controller.Ping),
+            new Responder("user interface", ui.Post),
+            new Responder("input hooks", input.Ping),
+        ]);
 
         using var transport = new RfcommTransport(log);
         using var pairing = new PairingDialog(ui, controller, pairingWindow, store, transport);

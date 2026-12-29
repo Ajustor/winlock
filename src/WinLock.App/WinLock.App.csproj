@@ -13,5 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />
     <ProjectReference Include="../WinLock.Infrastructure/WinLock.Infrastructure.csproj" />
+    <!-- Not used by the code: puts the guardian next to the application, in the build and in the publish output. -->
+    <ProjectReference Include="../WinLock.Guardian/WinLock.Guardian.csproj" />
   </ItemGroup>
 </Project>

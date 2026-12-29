@@ -30,6 +30,13 @@ internal static class Dialogs
         + "Pour verrouiller, utilisez l'icône de WinLock dans la zone de notification.",
         MessageBoxIcon.Warning);
 
+    public static void ShowGuardianUnavailable() => Show(
+        "Le gardien de WinLock n'a pas pu démarrer. Il verrouille Windows si WinLock s'arrête pendant le verrouillage.\n\n"
+        + "Sans lui, « Verrouiller » passe directement au verrou Windows : il faudra saisir votre PIN. "
+        + "WinLock réessaie automatiquement.\n\n"
+        + $"Détails dans le journal :\n{FileLog.DefaultDirectory}",
+        MessageBoxIcon.Warning);
+
     /// <summary>Locking without a phone is allowed: only the Windows PIN will unlock.</summary>
     public static bool ConfirmLockWithoutPhone() => Ask(
         "Aucun téléphone n'est associé.\n\n"

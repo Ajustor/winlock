@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace WinLock.Infrastructure;
 
@@ -7,6 +8,7 @@ internal static unsafe partial class NativeMethods
     public const uint WM_CLOSE = 0x0010;
     public const uint WM_QUIT = 0x0012;
     public const uint WM_WTSSESSION_CHANGE = 0x02B1;
+    public const uint WM_APP = 0x8000;
 
     public const int WTS_SESSION_LOCK = 7;
     public const int WTS_SESSION_UNLOCK = 8;
@@ -87,6 +89,43 @@ internal static unsafe partial class NativeMethods
         public nint SmallIcon;
     }
 
+    /// <summary>INPUT of a 64-bit process: the mouse and keyboard fields overlap.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    public struct Input
+    {
+        [FieldOffset(0)]
+        public uint Type;
+
+        [FieldOffset(8)]
+        public int MouseX;
+
+        [FieldOffset(12)]
+        public int MouseY;
+
+        [FieldOffset(20)]
+        public uint MouseFlags;
+
+        [FieldOffset(32)]
+        public nuint MouseExtraInfo;
+
+        [FieldOffset(8)]
+        public ushort VirtualKey;
+
+        [FieldOffset(12)]
+        public uint KeyFlags;
+
+        [FieldOffset(24)]
+        public nuint KeyExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SecurityAttributes
+    {
+        public uint Length;
+        public nint Descriptor;
+        public int InheritHandle;
+    }
+
     [LibraryImport("kernel32.dll")]
     public static partial uint GetCurrentThreadId();
 
@@ -113,6 +152,16 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport("user32.dll")]
     public static partial int GetSystemMetrics(int index);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    public static partial uint SendInput(uint count, Input* inputs, int size);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32.dll")]
+    public static partial nint MonitorFromPoint(Point point, uint flags);
 
     // --- Messages and windows ---
 
@@ -207,4 +256,40 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool UnhookWinEvent(nint hook);
+
+    // --- Guardian ---
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetProcessShutdownParameters(uint level, uint flags);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateNamedPipeW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial SafePipeHandle CreateNamedPipe(
+        string name,
+        uint openMode,
+        uint pipeMode,
+        uint maxInstances,
+        uint outBufferSize,
+        uint inBufferSize,
+        uint defaultTimeout,
+        in SecurityAttributes attributes);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "ConvertStringSecurityDescriptorToSecurityDescriptorW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ConvertStringSecurityDescriptorToSecurityDescriptor(string text, uint revision, out nint descriptor, nint size);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetTokenInformation(SafeAccessTokenHandle token, int infoClass, void* buffer, uint size, out uint needed);
+
+    [LibraryImport("kernel32.dll")]
+    public static partial nint LocalFree(nint memory);
 }

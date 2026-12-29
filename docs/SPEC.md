@@ -80,6 +80,19 @@ Déclencheurs :
 
 L'app et le gardien se surveillent par canal nommé, avec un battement par seconde. Après 3 s de silence en état `Locked`, celui qui survit appelle `LockWorkStation`. Hors verrouillage, le gardien ne fait rien.
 
+Précisions :
+- **Armement** : au verrouillage, avant l'écran noir, l'app arme le gardien et attend sa confirmation, 2 s au plus. Sans confirmation, le verrou n'est pas protégé : c'est une anomalie, donc le vrai verrou Windows. Le gardien n'est désarmé qu'au déverrouillage légitime, juste avant le retrait de l'écran noir ; il reste armé dans `WindowsLocked`.
+- **Battement utile** : l'app ne bat que si la file du contrôleur, le thread des fenêtres et celui des hooks ont chacun répondu. Le gardien bat depuis le thread qui verrouille.
+- **Mort** : détectée par le handle du process, sans attendre les 3 s. Le vrai verrou est redemandé toutes les 500 ms jusqu'à ce que l'état WTS le confirme, puis le gardien s'arrête.
+- **App figée** : son écran noir masquerait le bureau après le PIN. Une fois Windows verrouillé, et après 5 s de silence, le gardien met fin à l'app. Une app seulement ralentie qui reprend avant ce délai est conservée.
+- **Mise en veille** : si celui qui mesure le silence n'a pas tourné lui-même pendant plus de 2 s, le compte repart de zéro.
+- **Gardien perdu** : en `Locked`, anomalie, sans remplacement. Hors verrouillage, il est relancé après 1 s, puis 2, 4, jusqu'à 60 s. S'il ne démarre jamais, l'app l'annonce une fois.
+- **Canal** : créé par l'app avant le lancement du gardien, nom aléatoire, instance unique, clients réseau refusés, accès réservé à l'utilisateur au niveau d'intégrité de l'app. Chaque côté vérifie l'identifiant du process d'en face en gardant un handle sur lui. Un process élevé du même utilisateur reste hors de portée de cette protection : il peut déjà modifier les deux process.
+- **Libération de développement** : l'app désarme le gardien juste avant de s'arrêter. Le gardien n'a ni option ni code de sortie particulier à reconnaître.
+- **Limites** : tuer les deux process à la fois laisse la session ouverte. Si l'app meurt, l'anti-veille s'arrête avec elle. `App` référence `Guardian` uniquement pour copier son exécutable.
+- **Fermeture de session, arrêt de Windows** : aucune exception, car un arrêt peut être annulé après la fin de l'app. Windows arrête le gardien après l'app.
+- **Sonde des hooks** : tout événement vu par un hook prouve qu'il vit. Sans événement depuis 2 s, l'app injecte un déplacement d'un pixel et retour, ou le relâchement de la touche non attribuée 0xE8, marqués et supprimés par le hook. Trois sondes manquées de suite, à 1 s d'intervalle, sont une anomalie.
+
 ### Énergie
 
 `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)` dès le verrouillage et jusqu'au déverrouillage, y compris dans `WindowsLocked` après une anomalie : les agents doivent continuer si quelqu'un tente Ctrl+Alt+Suppr. Aucun effet si l'utilisateur fait Win+L sans avoir verrouillé avec WinLock. Comportement sur batterie à vérifier (machine Modern Standby S0). Une politique d'entreprise d'inactivité peut imposer le vrai verrou : à constater pendant la validation.

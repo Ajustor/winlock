@@ -30,7 +30,13 @@ public abstract class ServePhoneFixture : IDisposable
         Limiter = new FailureLimiter(Time);
         Window = new PairingWindow(Time);
         Controller = new LockController(
-            new FakeLockScreen(Journal), new FakeInputBlocker(Journal), Session, new FakePowerManager(Journal), Window, Log);
+            new FakeLockScreen(Journal),
+            new FakeInputBlocker(Journal),
+            Session,
+            new FakePowerManager(Journal),
+            new FakeGuardianLink(Journal),
+            Window,
+            Log);
         Server = new ServePhoneUseCase(
             Store,
             new UnlockUseCase(Store, Verifier, Limiter),

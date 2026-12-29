@@ -15,6 +15,7 @@ public sealed class LockController : IDisposable
     private readonly IInputBlocker _input;
     private readonly IWindowsSession _session;
     private readonly IPowerManager _power;
+    private readonly IGuardianLink _guardian;
     private readonly PairingWindow _pairing;
     private readonly IEventLog _log;
     private readonly Action? _beforeLock;
@@ -30,6 +31,7 @@ public sealed class LockController : IDisposable
     /// <param name="input">Physical input blocking.</param>
     /// <param name="session">Windows session. Start it after building this object, which subscribes to it.</param>
     /// <param name="power">Sleep prevention.</param>
+    /// <param name="guardian">Locks Windows if this process stops while the session is covered.</param>
     /// <param name="pairing">Closed by every lock. Only this object may open it.</param>
     /// <param name="log">Diagnostic log.</param>
     /// <param name="beforeLock">Runs before anything is blocked or shown. If it throws, neither happens.</param>
@@ -38,6 +40,7 @@ public sealed class LockController : IDisposable
         IInputBlocker input,
         IWindowsSession session,
         IPowerManager power,
+        IGuardianLink guardian,
         PairingWindow pairing,
         IEventLog log,
         Action? beforeLock = null)
@@ -46,12 +49,14 @@ public sealed class LockController : IDisposable
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(power);
+        ArgumentNullException.ThrowIfNull(guardian);
         ArgumentNullException.ThrowIfNull(pairing);
         ArgumentNullException.ThrowIfNull(log);
         _screen = screen;
         _input = input;
         _session = session;
         _power = power;
+        _guardian = guardian;
         _pairing = pairing;
         _log = log;
         _beforeLock = beforeLock;
@@ -59,6 +64,7 @@ public sealed class LockController : IDisposable
         screen.Failed += ReportAnomaly;
         input.Failed += ReportAnomaly;
         session.Failed += ReportAnomaly;
+        guardian.Failed += ReportAnomaly;
         session.SecureDesktopShown += OnSecureDesktopShown;
         session.Locked += OnWindowsLocked;
         session.Unlocked += OnWindowsUnlocked;
@@ -123,6 +129,20 @@ public sealed class LockController : IDisposable
         _pairing.Close();
         return true;
     });
+
+    /// <summary>
+    /// Runs the action once everything queued so far has been handled, to prove that the queue moves. It
+    /// must not block. Never runs once this object is disposed.
+    /// </summary>
+    public void Ping(Action answered)
+    {
+        ArgumentNullException.ThrowIfNull(answered);
+        _ = Enqueue(() =>
+        {
+            answered();
+            return true;
+        });
+    }
 
     /// <summary>Only after <see cref="StopAsync"/> has returned true.</summary>
     public void Dispose()
@@ -243,6 +263,9 @@ public sealed class LockController : IDisposable
         // Each step runs even if the previous one failed: until Windows confirms its own lock, a
         // partial protection is better than none.
         _isCovered = true;
+
+        // First: a lock without a guardian is not a lock, and the wait is bounded.
+        Protect(_guardian.Arm, "Guardian");
         Protect(_session.StartWatchingDesktop, "Desktop watch");
         Protect(_input.Block, "Input blocking");
         Protect(_screen.Show, "Black screen");
@@ -272,6 +295,10 @@ public sealed class LockController : IDisposable
         }
 
         _isCovered = false;
+
+        // First: the session is already legitimately open. If the black screen then resists, ending this
+        // process must not lock Windows again.
+        Attempt(_guardian.Disarm, "End of the guard");
         var isHidden = Attempt(_screen.Hide, "Removal of the black screen");
         var isUnblocked = Attempt(_input.Unblock, "Input unblocking");
         Attempt(_power.AllowSleep, "End of the sleep prevention");

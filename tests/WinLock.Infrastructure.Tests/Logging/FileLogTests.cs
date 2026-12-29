@@ -25,6 +25,16 @@ public sealed class FileLogTests : IDisposable
         Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "WinLock", "logs"), FileLog.DefaultDirectory);
 
     [Fact]
+    public void AnotherProcessWritesToItsOwnFile()
+    {
+        using var log = new FileLog(_directory, name: "guardian");
+        log.Write("line");
+
+        Assert.False(File.Exists(_path));
+        Assert.True(File.Exists(Path.Combine(_directory, "guardian.log")));
+    }
+
+    [Fact]
     public void EachLineIsReadableAtOnceAndKeptByTheNextRun()
     {
         using (var log = new FileLog(_directory))

@@ -34,6 +34,14 @@ public class DependencyDirectionTests
         Assert.DoesNotContain("WinLock.Guardian", references);
     }
 
+    [Fact]
+    public void TheApplicationIsBuiltWithItsGuardianWhichDoesNotKnowIt()
+    {
+        // The reference copies the guardian next to the application, the only place where it is looked for.
+        Assert.Contains("WinLock.Guardian", ProjectReferences(LoadProject("WinLock.App")));
+        Assert.DoesNotContain("WinLock.App", ProjectReferences(LoadProject("WinLock.Guardian")));
+    }
+
     [Theory]
     [InlineData("WinLock.Domain")]
     [InlineData("WinLock.Application")]

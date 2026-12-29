@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques des tâches 4 (essais 1 à 10) et 6 (essais 11 à 19), avec l'utilisateur. Critères visés : 1, 2, 3 et 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19) et 5 (essais 20 à 26), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -245,8 +245,100 @@ Start-WinLock 60
 - **Attendu** : le PC reste verrouillé et le téléphone affiche une erreur. Noter si une demande d'appairage apparaît, et si le journal contient `connection refused`.
 - **Résultat** :
 
+## Gardien
+
+Critère 4. Les process de WinLock sont élevés : le script d'essai l'est aussi. Dans la même session PowerShell que `Start-WinLock` :
+
+```powershell
+function Start-GuardianTrial([string]$Action) {
+    Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\tools\guardian-trial.ps1`"", '-Action', $Action, '-DelaySeconds', '20'
+}
+function Show-GuardianTrial { Get-Content "$env:TEMP\winlock-gardien.txt"; Get-Content "$env:LOCALAPPDATA\WinLock\logs\guardian.log" -Tail 10; Show-WinLockLog }
+```
+
+`Start-GuardianTrial` demande l'élévation, agit 20 s plus tard, puis mesure l'arrivée du vrai verrou. **Verrouiller dans les 15 s**, puis ne rien toucher jusqu'au verrou Windows. Lire `Show-GuardianTrial` 30 s après le PIN.
+
+**Sorties de secours** : Ctrl+Alt+Suppr puis PIN ; la libération automatique, sauf si l'app est suspendue ; dans ce cas, le script arrête l'app et le gardien 25 s après son action.
+
+### 20. Démarrage et arrêt normal
+
+```powershell
+Start-WinLock 60
+Start-Sleep 5; Get-Process WinLock.*
+```
+
+- **À faire** : vérifier les deux process, puis Quitter dans le menu, sans avoir verrouillé. Relancer `Get-Process WinLock.*`.
+- **Attendu** : `WinLock.App` et `WinLock.Guardian`, puis plus aucun des deux. Windows ne se verrouille pas. Journal du gardien : `Watching the application`, puis `Nothing left to watch`, sans `Windows lock`.
+- **Résultat** :
+
+### 21. App arrêtée de force
+
+```powershell
+Start-WinLock 90
+Start-GuardianTrial KillApp
+```
+
+- **À faire** : verrouiller, attendre le vrai verrou, saisir le PIN.
+- **Attendu** : l'écran noir disparaît et le verrou Windows arrive en moins de 5 s, plutôt 1 s. Noter si le bureau est visible entre les deux et combien de temps. Après le PIN, bureau normal, sans second verrou. Plus aucun process WinLock.
+- **Résultat** :
+
+### 22. Gardien arrêté de force
+
+```powershell
+Start-WinLock 90
+Start-GuardianTrial KillGuardian
+```
+
+- **À faire** : verrouiller, attendre le vrai verrou, saisir le PIN. Attendre 5 s, puis `Get-Process WinLock.*`.
+- **Attendu** : verrou Windows en moins de 5 s, écran noir gardé jusque-là. Après le PIN, bureau normal et nouveau gardien. Journal : `Anomaly (Windows lock requested): The guardian stopped.`.
+- **Résultat** :
+
+### 23. App figée
+
+```powershell
+Start-WinLock 90
+Start-GuardianTrial SuspendApp
+```
+
+- **À faire** : verrouiller, attendre le vrai verrou, patienter 5 s, saisir le PIN.
+- **Attendu** : verrou Windows en moins de 5 s. Bureau normal après le PIN : le gardien a mis fin à l'app. Rapport : `App arretee : True`, sans ligne `Secours`.
+- **Résultat** :
+
+### 24. Libération automatique et gardien figé
+
+```powershell
+Start-WinLock 10
+```
+
+- **À faire** : verrouiller, ne rien toucher. Ensuite, `Start-WinLock 90; Start-GuardianTrial SuspendGuardian`, verrouiller, attendre le vrai verrou, saisir le PIN.
+- **Attendu** : la première fois, bureau normal au bout de 10 s et **aucun verrou Windows**, même 10 s plus tard. La seconde, verrou Windows en moins de 5 s.
+- **Résultat** :
+
+### 25. Sonde des hooks
+
+```powershell
+Start-WinLock 60
+Start-GuardianTrial MeasureIdle
+```
+
+- **À faire** : placer le pointeur au milieu d'un Bloc-notes qui a le focus, verrouiller, ne rien toucher jusqu'à la libération automatique.
+- **Attendu** : aucune anomalie pendant 60 s, pointeur et Bloc-notes inchangés, `simulated events` à 0. Le rapport donne l'inactivité vue par Windows : si elle retombe toutes les 2 à 3 s, la sonde compte comme une activité et participe à l'anti-veille ; si elle grandit, elle n'a pas d'effet. Le noter pour l'essai de 30 min.
+- **Résultat** :
+
+### 26. Veille et fermeture de session
+
+Enregistrer tous les documents : l'essai ferme la session.
+
+```powershell
+Start-WinLock 120
+Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', 'Start-Sleep 60; shutdown.exe /l'
+```
+
+- **À faire** : verrouiller, fermer le capot 20 s, le rouvrir, saisir le PIN si Windows le demande, sinon attendre. Verrouiller de nouveau avant la fermeture de session. Se reconnecter et lire les deux journaux.
+- **Attendu** : au réveil, ni `The guardian no longer answers` ni `The application no longer answers`. La session se ferme sans rester bloquée. Le journal du gardien peut finir par `The application stopped while armed`, ce qui est voulu.
+- **Résultat** :
+
 ## Reporté
 
-- **Arrêt forcé de l'app ou du gardien** (critère 4) : tâche 5.
-- **30 min sans veille, secteur puis batterie** (critère 6) : tâche 8. L'essai dépasse les 120 s permises en développement, et la sonde de la tâche 5 peut modifier le résultat.
+- **30 min sans veille, secteur puis batterie** (critère 6) : tâche 8. L'essai dépasse les 120 s permises en développement, et la sonde des hooks peut modifier le résultat (essai 25).
 - **Écran tactile, stylet, moniteurs de DPI différents** : pas de matériel sur ce PC.

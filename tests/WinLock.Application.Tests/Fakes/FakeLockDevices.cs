@@ -80,6 +80,17 @@ internal sealed class FakePowerManager(CallJournal journal) : IPowerManager
     public void AllowSleep() => journal.Record("power.AllowSleep");
 }
 
+internal sealed class FakeGuardianLink(CallJournal journal) : IGuardianLink
+{
+    public event Action<string>? Failed;
+
+    public void Arm() => journal.Record("guardian.Arm");
+
+    public void Disarm() => journal.Record("guardian.Disarm");
+
+    public void RaiseFailed() => Failed?.Invoke("guardian");
+}
+
 internal sealed class FakeEventLog : IEventLog
 {
     private readonly ConcurrentQueue<string> _messages = [];

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace WinLock.Infrastructure.Input;
 
 /// <summary>
@@ -19,14 +21,26 @@ internal sealed class InputFilter
 
     public InputCounters Counters { get; } = new();
 
+    /// <summary>
+    /// Marks the events injected to check the hooks. Random, so that no other program uses it by chance,
+    /// and always below the touch signature.
+    /// </summary>
+    public nuint ProbeTag { get; } = (nuint)RandomNumberGenerator.GetInt32(1, int.MaxValue);
+
     /// <summary>The key or button was already down when the blocking started: its release must pass.</summary>
     public void MarkHeld(int virtualKey) => _heldBefore[virtualKey] = true;
 
     /// <returns>True if the event must be dropped.</returns>
-    public bool OnKeyboard(uint virtualKey, uint flags)
+    public bool OnKeyboard(uint virtualKey, uint flags, nuint extraInfo)
     {
+        Interlocked.Increment(ref Counters.KeyboardEvents);
         if ((flags & KeyInjectedFlag) != 0)
         {
+            if (extraInfo == ProbeTag)
+            {
+                return true;
+            }
+
             Interlocked.Increment(ref Counters.InjectedPassed);
             return false;
         }
@@ -37,10 +51,17 @@ internal sealed class InputFilter
     /// <returns>True if the event must be dropped.</returns>
     public bool OnMouse(uint message, uint mouseData, uint flags, nuint extraInfo)
     {
+        Interlocked.Increment(ref Counters.MouseEvents);
+
         // A finger is physical input, even if Windows marks the resulting mouse event as injected.
         var isTouch = (extraInfo & TouchSignatureMask) == TouchSignature;
         if ((flags & MouseInjectedFlag) != 0 && !isTouch)
         {
+            if (extraInfo == ProbeTag)
+            {
+                return true;
+            }
+
             Interlocked.Increment(ref Counters.InjectedPassed);
             return false;
         }
@@ -107,6 +128,12 @@ internal sealed class InputCounters
     public long TouchBlocked;
     public long HeldReleasesPassed;
     public long InjectedPassed;
+
+    /// <summary>Every event, probes included: proves that the hook is alive. Never written to the log.</summary>
+    public long KeyboardEvents;
+
+    /// <inheritdoc cref="KeyboardEvents"/>
+    public long MouseEvents;
 
     public string Summarize() =>
         $"Physical input blocked: {Read(ref KeysBlocked)} key presses, {Read(ref ClicksBlocked)} clicks, "

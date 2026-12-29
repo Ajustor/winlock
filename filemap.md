@@ -22,19 +22,22 @@
 - `src/WinLock.Domain/Nonce.cs`, `PcId.cs`, `PairedPhone.cs` — défi d'une connexion, identité du PC, téléphone associé
 - `src/WinLock.Domain/FailureLimiter.cs` — blocage de 60 s après 5 signatures invalides
 - `src/WinLock.Domain/PairingWindow.cs`, `PairingCode.cs` — fenêtre d'association de 2 minutes, code à 6 chiffres
+- `src/WinLock.Domain/SilenceDetector.cs` — battement, limite de 3 s, mise en veille ignorée
 - `src/WinLock.Domain/LockStatus.cs` — machine à états du verrou, avec l'attente de confirmation de Windows
 - `src/WinLock.Application/` — cas d'usage, protocole, ports
 - `src/WinLock.Application/Protocol/` — messages, JSON, encadrement, charges signées
 - `src/WinLock.Application/Ports/` — interfaces implémentées par l'infrastructure
 - `src/WinLock.Application/Locking/LockController.cs` — verrouiller, déverrouiller, anomalies, session Windows ; une seule file d'événements
+- `src/WinLock.Application/Guarding/` — preuve que l'app est utile (`Pulse`), décisions du gardien (`AppWatch`)
 - `src/WinLock.Application/Connections/` — une connexion de téléphone : `hello`, demande, `result` ; délais et nombre de connexions
 - `src/WinLock.Application/Unlocking/`, `Pairing/` — cas d'usage et leurs résultats
 - `src/WinLock.Infrastructure/` — implémentation des ports (Win32, WinRT, Bluetooth, stockage)
 - `src/WinLock.Infrastructure/Bluetooth/` — serveur RFCOMM : redémarrages (`RfcommTransport`), appels WinRT (`WindowsBluetooth`)
-- `src/WinLock.Infrastructure/Input/` — hooks clavier et souris : décision (`InputFilter`), thread dédié (`HookThread`)
+- `src/WinLock.Infrastructure/Input/` — hooks clavier et souris : décision (`InputFilter`), thread dédié (`HookThread`), sonde (`HookProbe`, `ProbeInjector`)
+- `src/WinLock.Infrastructure/Guarding/` — côté app : relances et surveillance (`GuardianLink`), process (`GuardianProcess`) ; côté gardien : boucle (`GuardianHost`) ; canal nommé et ses contrôles (`GuardPipe`, `GuardChannel`)
 - `src/WinLock.Infrastructure/Session/` — notifications de session, bureau sécurisé, vrai verrou Windows et ses relances
 - `src/WinLock.Infrastructure/Power/PowerManager.cs` — anti-veille
-- `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, dans `%LOCALAPPDATA%\WinLock\logs`
+- `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, `winlock.log` et `guardian.log`, dans `%LOCALAPPDATA%\WinLock\logs`
 - `src/WinLock.Infrastructure/Cryptography/` — vérification ECDSA P-256, contrôle de la clef publique
 - `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId` et téléphone associé
 - `src/WinLock.App/` — exécutable WinForms élevé
@@ -45,13 +48,14 @@
 - `src/WinLock.App/Pairing/` — fenêtre d'association : textes, affichage, lien avec les demandes
 - `src/WinLock.App/Tray/` — icône, menu, raccourci global
 - `src/WinLock.App/app.manifest` — compatibilité Windows 10/11 et `requireAdministrator` ; le DPI se règle dans le `.csproj`
-- `src/WinLock.Guardian/` — exécutable sans interface : surveillance de l'app
+- `src/WinLock.Guardian/` — exécutable sans interface : surveillance de l'app ; copié à côté d'elle par la référence du `.csproj` de l'app
 - `tests/WinLock.Domain.Tests/` — tests du domaine
 - `tests/WinLock.Application.Tests/` — tests des cas d'usage, ports simulés
-- `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels, Bluetooth simulé ; jamais de hook, de verrou ni de service Bluetooth
+- `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels, Bluetooth simulé ; jamais de hook, de verrou, de gardien réel ni de service Bluetooth
 - `tests/WinLock.App.Tests/` — options, textes, icône ; ne lancent jamais l'app
 - `tests/Shared/` — horloge simulée et lecture de `docs/test-vectors.json`, liées dans les projets de tests
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
 - `tools/bluetooth-off-on.ps1` — recette : Bluetooth du PC éteint puis rallumé, en différé
+- `tools/guardian-trial.ps1` — recette : arrêt ou suspension de l'app ou du gardien en différé, délai du vrai verrou
 - `tools/toast.ps1` — recette : notification Windows différée
 - `tools/external-input.ps1` — recette : clic, saisie et capture par un programme extérieur non élevé

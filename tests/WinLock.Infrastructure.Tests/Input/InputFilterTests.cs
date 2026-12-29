@@ -23,9 +23,9 @@ public class InputFilterTests
     [Fact]
     public void PhysicalKeysAreBlocked()
     {
-        Assert.True(_filter.OnKeyboard(KeyA, Down));
-        Assert.True(_filter.OnKeyboard(KeyA, Down));
-        Assert.True(_filter.OnKeyboard(KeyA, Up));
+        Assert.True(_filter.OnKeyboard(KeyA, Down, 0));
+        Assert.True(_filter.OnKeyboard(KeyA, Down, 0));
+        Assert.True(_filter.OnKeyboard(KeyA, Up, 0));
 
         Assert.Equal(2, _filter.Counters.KeysBlocked);
     }
@@ -36,7 +36,7 @@ public class InputFilterTests
     [InlineData(Injected | 0x02)]
     public void SimulatedKeysPass(uint flags)
     {
-        Assert.False(_filter.OnKeyboard(KeyA, flags));
+        Assert.False(_filter.OnKeyboard(KeyA, flags, 0));
         Assert.Equal(1, _filter.Counters.InjectedPassed);
         Assert.Equal(0, _filter.Counters.KeysBlocked);
     }
@@ -80,12 +80,12 @@ public class InputFilterTests
     {
         _filter.MarkHeld((int)KeyA);
 
-        Assert.True(_filter.OnKeyboard(KeyA, Down));
-        Assert.True(_filter.OnKeyboard(KeyA, Down));
-        Assert.False(_filter.OnKeyboard(KeyA, Up));
+        Assert.True(_filter.OnKeyboard(KeyA, Down, 0));
+        Assert.True(_filter.OnKeyboard(KeyA, Down, 0));
+        Assert.False(_filter.OnKeyboard(KeyA, Up, 0));
 
-        Assert.True(_filter.OnKeyboard(KeyA, Down));
-        Assert.True(_filter.OnKeyboard(KeyA, Up));
+        Assert.True(_filter.OnKeyboard(KeyA, Down, 0));
+        Assert.True(_filter.OnKeyboard(KeyA, Up, 0));
         Assert.Equal(1, _filter.Counters.HeldReleasesPassed);
     }
 
@@ -98,12 +98,12 @@ public class InputFilterTests
 
         foreach (var key in (uint[])[0x4C, 0xA0, 0xA4, 0xA2])
         {
-            Assert.False(_filter.OnKeyboard(key, Up));
+            Assert.False(_filter.OnKeyboard(key, Up, 0));
         }
     }
 
     [Fact]
-    public void ReleaseOfAKeyNeverSeenDownPasses() => Assert.False(_filter.OnKeyboard(KeyA, Up));
+    public void ReleaseOfAKeyNeverSeenDownPasses() => Assert.False(_filter.OnKeyboard(KeyA, Up, 0));
 
     [Theory]
     [InlineData(0ul)]
@@ -128,16 +128,46 @@ public class InputFilterTests
     }
 
     [Fact]
+    public void ProbesAreDroppedAndNotCountedAsSimulatedInput()
+    {
+        Assert.True(_filter.OnKeyboard(0xE8, Injected | Up, _filter.ProbeTag));
+        Assert.True(_filter.OnMouse(Move, 0, InjectedMouse, _filter.ProbeTag));
+
+        Assert.Equal(1, _filter.Counters.KeyboardEvents);
+        Assert.Equal(1, _filter.Counters.MouseEvents);
+        Assert.Equal(new InputCounters().Summarize(), _filter.Counters.Summarize());
+    }
+
+    [Fact]
+    public void AnotherTagIsOrdinarySimulatedInput()
+    {
+        Assert.False(_filter.OnKeyboard(0xE8, Injected | Up, _filter.ProbeTag + 1));
+        Assert.False(_filter.OnMouse(Move, 0, InjectedMouse, _filter.ProbeTag + 1));
+
+        Assert.Equal(2, _filter.Counters.InjectedPassed);
+    }
+
+    [Fact]
+    public void ThePhysicalInputIsBlockedWhateverItsTag()
+    {
+        Assert.True(_filter.OnKeyboard(KeyA, Down, _filter.ProbeTag));
+        Assert.True(_filter.OnMouse(LeftDown, 0, 0, _filter.ProbeTag));
+
+        Assert.Equal(1, _filter.Counters.KeysBlocked);
+        Assert.Equal(1, _filter.Counters.ClicksBlocked);
+    }
+
+    [Fact]
     public void UnknownKeyCodesDoNotThrow()
     {
-        Assert.True(_filter.OnKeyboard(uint.MaxValue, Down));
-        Assert.True(_filter.OnKeyboard(uint.MaxValue, Up));
+        Assert.True(_filter.OnKeyboard(uint.MaxValue, Down, 0));
+        Assert.True(_filter.OnKeyboard(uint.MaxValue, Up, 0));
     }
 
     [Fact]
     public void SummaryContainsOnlyTotals()
     {
-        _filter.OnKeyboard(KeyA, Down);
+        _filter.OnKeyboard(KeyA, Down, 0);
         _filter.OnMouse(LeftDown, 0, 0, 0);
         _filter.OnMouse(Wheel, 0, 0, 0);
         _filter.OnMouse(HorizontalWheel, 0, 0, 0);

@@ -24,6 +24,41 @@ public class DevReleaseTests
     }
 
     [Fact]
+    public void TheGuardianIsToldBeforeTheEnd()
+    {
+        var calls = new List<string>();
+
+        DevRelease.Terminate(() => calls.Add("announce"), () => calls.Add("kill"), TimeSpan.FromSeconds(20));
+
+        Assert.Equal(["announce", "kill"], calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheEndDoesNotDependOnTheAnnouncement(bool fails)
+    {
+        using var never = new ManualResetEventSlim();
+        var isKilled = false;
+
+        DevRelease.Terminate(
+            () =>
+            {
+                if (fails)
+                {
+                    throw new TimeoutException();
+                }
+
+                never.Wait(TimeSpan.FromSeconds(20));
+            },
+            () => isKilled = true,
+            TimeSpan.FromMilliseconds(50));
+
+        Assert.True(isKilled);
+        never.Set();
+    }
+
+    [Fact]
     public void TheDelayIsBoundedAgain()
     {
         var release = new DevRelease(int.MaxValue, () => { });

@@ -4,7 +4,7 @@ namespace WinLock.App.Startup;
 
 /// <summary>
 /// Development only. After each lock, ends the process whatever happens: Windows then removes the
-/// hooks and the windows. The threads take no lock, write nothing and cannot be cancelled, so that
+/// hooks and the windows. The timing threads take no lock, write nothing and cannot be cancelled, so that
 /// they depend on nothing: the process ends even if the PC was unlocked in the meantime.
 /// </summary>
 /// <param name="seconds">Delay, bounded here again.</param>
@@ -17,6 +17,42 @@ internal sealed class DevRelease(int seconds, Action terminate)
     public int? RemainingSeconds => Interlocked.Read(ref _deadline) is not 0 and var deadline
         ? (int)Math.Ceiling(Math.Max(0, Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadline).TotalSeconds))
         : null;
+
+    /// <summary>
+    /// To use as the end of the process: announces it to the guardian, which must not lock Windows, then
+    /// ends it, even if the announcement fails or never returns.
+    /// </summary>
+    /// <param name="announce">Tells the guardian that the end is wanted.</param>
+    /// <param name="kill">Ends the process at once.</param>
+    /// <param name="timeout">Longest wait for the announcement.</param>
+    public static void Terminate(Action announce, Action kill, TimeSpan timeout)
+    {
+        try
+        {
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    announce();
+                }
+                catch (Exception)
+                {
+                    // The guardian will lock Windows: safe, only unexpected.
+                }
+            })
+            {
+                Name = "Development release announcement",
+                IsBackground = true,
+                Priority = ThreadPriority.Highest,
+            };
+            thread.Start();
+            thread.Join(timeout);
+        }
+        finally
+        {
+            kill();
+        }
+    }
 
     /// <summary>Returns once the thread is really running.</summary>
     public void Arm()
