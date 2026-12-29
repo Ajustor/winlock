@@ -103,6 +103,7 @@ Précisions :
 - Le PC ne stocke que la clef publique, dans `%LOCALAPPDATA%\WinLock\config.json`.
 - À chaque connexion, le PC envoie un nonce aléatoire de 32 octets, valable 30 s et une seule fois.
 - Le téléphone signe `"WinLock-unlock-v1" || pcId (16 octets) || nonce`.
+- Une seconde clef ECDSA P-256 du Keystore, sans biométrie, ne sert qu'à verrouiller : le téléphone signe `"WinLock-lock-v1" || pcId || nonce`. Elle n'est jamais acceptée pour déverrouiller ni pour associer. Qui tient le téléphone déverrouillé peut donc verrouiller le PC, pas l'ouvrir.
 - Après 5 échecs de signature, le PC refuse les tentatives Bluetooth pendant 60 s. Un échec ne déverrouille jamais rien.
 - Les appareils doivent être appairés dans Windows : liaison RFCOMM chiffrée et authentifiée.
 
@@ -114,21 +115,24 @@ Messages JSON UTF-8 préfixés par leur longueur (entier 4 octets big-endian, 4 
 |---|---|---|
 | PC → tél. | `hello` | `version`, `pcId`, `pcName`, `state`, `nonce` |
 | Tél. → PC | `unlock` | `keyId`, `signature` |
-| Tél. → PC | `pair` | `publicKey` (SPKI), `phoneName`, `signature` de `"WinLock-pair-v1"`, `pcId` et `nonce` concaténés |
+| Tél. → PC | `lock` | `keyId` de la clef de verrouillage, `signature` |
+| Tél. → PC | `pair` | `publicKey` et `lockPublicKey` (SPKI), `phoneName`, `signature` par la clef `publicKey` de `"WinLock-pair-v2"`, `lockPublicKey`, `pcId` et `nonce` concaténés |
 | PC → tél. | `result` | `ok`, `reason` |
 
 `keyId` = SHA-256 de la clef publique. Signatures au format DER, SHA-256.
 
 Précisions :
 - **Encadrement** : la longueur est un entier non signé qui compte le JSON seul, de 1 à 4096. Hors de cet intervalle, la connexion est coupée sans lire la suite.
-- **JSON** : un objet par trame. Le champ `type` porte le nom du message (`hello`, `unlock`, `pair`, `result`) ; noms de champs et valeurs en camelCase, casse respectée. Tous les champs sont obligatoires et non nuls, sans doublon. L'ordre des champs et l'échappement sont libres ; un champ inconnu est ignoré.
+- **JSON** : un objet par trame. Le champ `type` porte le nom du message (`hello`, `unlock`, `lock`, `pair`, `result`) ; noms de champs et valeurs en camelCase, casse respectée. Tous les champs sont obligatoires et non nuls, sans doublon. L'ordre des champs et l'échappement sont libres ; un champ inconnu est ignoré.
 - **Base64** : alphabet standard (RFC 4648 §4), avec remplissage, sans retour à la ligne.
 - **Clef publique** : SPKI DER de 91 octets, courbe nommée P-256, point non compressé (ce que renvoie `PublicKey.getEncoded()`). Toute autre forme est refusée. `keyId` et le code d'association portent sur ces 91 octets.
 - **Charge signée** : préfixe en ASCII, sans terminateur ni séparateur, puis les octets bruts.
-- `version` : entier, `1`. `state` : `unlocked`, `locked` ou `windowsLocked`. `phoneName` : 1 à 64 unités UTF-16, pas uniquement des espaces, sans caractère de contrôle.
-- **Une tentative par connexion** : le premier `unlock` ou `pair` consomme le nonce, même s'il est refusé. Le PC répond `result` puis ferme ; pour réessayer, le téléphone se reconnecte. Un nonce est expiré dès 30 s révolues.
+- `version` : entier, `2`. Les deux apps se mettent à jour ensemble. Une association faite en version 1 reste valable pour déverrouiller ; verrouiller depuis le téléphone demande une nouvelle association.
+- `state` : `unlocked`, `locked` ou `windowsLocked`. `phoneName` : 1 à 64 unités UTF-16, pas uniquement des espaces, sans caractère de contrôle.
+- **Une tentative par connexion** : le premier `unlock`, `lock` ou `pair` consomme le nonce, même s'il est refusé. Le PC répond `result` puis ferme ; pour réessayer, le téléphone se reconnecte. Un nonce est expiré dès 30 s révolues.
 - **Délais du PC** : `hello` puis `result` partent en 5 s au plus, sinon la connexion est coupée. Un téléphone peut lire `hello` et partir. Sans demande complète à l'expiration du nonce, le PC coupe sans répondre. Après `result`, il laisse 2 s au téléphone pour fermer en premier, afin que la réponse ne soit pas perdue. Après sa demande, le téléphone n'envoie plus rien : tout octet reçu vaut une coupure.
-- **Coupure** : une demande `unlock` reçue en entier est traitée même si le téléphone est déjà parti. Une demande `pair` est abandonnée.
+- **`lock`** : accepté dans tous les états. Le PC répond `ok` une fois la session protégée : par WinLock, ou par Windows en cas d'anomalie ou s'il était déjà verrouillé. `internalError` si elle est restée ouverte. Aucun avertissement n'est affiché sur le PC. Il n'est ni compté dans les échecs ni refusé pendant les 60 s. Sans clef de verrouillage enregistrée : `unknownKey`. `lockPublicKey` identique à `publicKey` : `invalidSignature`.
+- **Coupure** : une demande `unlock` ou `lock` reçue en entier est traitée même si le téléphone est déjà parti. Une demande `pair` est abandonnée.
 - **Connexions simultanées** : 4 au plus. Une nouvelle connexion prend la place de la plus ancienne qui n'a pas encore prouvé sa clef ; un client silencieux ne bloque donc personne. Une demande signée en cours de traitement n'est jamais coupée.
 - **Trame illisible** : le PC répond `malformedMessage` si le téléphone écoute encore, puis coupe. Si la configuration est illisible avant `hello`, il coupe sans rien envoyer.
 - **Appairage** : le service n'est pas découvrable. Le PC refuse aussi, avant `hello`, un appareil dont l'appairage Windows est absent ou non authentifié.
@@ -154,7 +158,7 @@ Précisions :
 
 ### Association
 
-Possible uniquement en `Unlocked`, après l'action « Associer un téléphone » du tray, pendant 2 minutes. Les deux écrans affichent un code à 6 chiffres dérivé de SHA-256(`publicKey || pcId || nonce`) et l'utilisateur confirme sur le PC. Une nouvelle association remplace la précédente ; c'est aussi la procédure après l'ajout d'une empreinte.
+Possible uniquement en `Unlocked`, après l'action « Associer un téléphone » du tray, pendant 2 minutes. Les deux écrans affichent un code à 6 chiffres dérivé de SHA-256(`publicKey || lockPublicKey || pcId || nonce`) et l'utilisateur confirme sur le PC. Une nouvelle association remplace la précédente ; c'est aussi la procédure après l'ajout d'une empreinte.
 
 - **Code** : les 4 premiers octets du SHA-256, lus comme entier non signé big-endian, modulo 1 000 000, complétés à gauche par des zéros sur 6 chiffres.
 - Le PC vérifie la signature avant d'afficher le code. Le nonce est contrôlé à la réception de `pair` : la confirmation peut dépasser 30 s, mais pas la fin des 2 minutes.
@@ -162,14 +166,28 @@ Possible uniquement en `Unlocked`, après l'action « Associer un téléphone »
 - **Limite** : si la réponse du PC se perd juste après son acceptation, le téléphone et le PC ne gardent pas la même clef. Il faut refaire l'association ; le PIN Windows reste utilisable.
 - **Limite** : un code à 6 chiffres sans engagement préalable ne protège pas seul contre un intermédiaire actif. La protection vient de l'appairage Bluetooth authentifié par Windows, exigé avant l'association.
 
+### Présence du téléphone
+
+Si le PC perd le téléphone pendant que la session est ouverte, il se verrouille comme par « Verrouiller ».
+
+- **Mesure** : le PC interroge le téléphone (requête SDP sans cache), sans que l'app Android tourne. Essai du 29/12/2026 : 6 réponses sur 6, en 1,4 à 5,6 s. Une connexion du téléphone authentifiée par une signature vaut une réponse.
+- **Rythme** : une mesure toutes les 10 s en `Unlocked` seulement. Verrouillage après 3 mesures manquées de suite et au moins 20 s depuis la dernière réponse.
+- **Armement** : seulement après une première réponse depuis l'ouverture de la session. Ouvrir avec le PIN sans le téléphone ne reverrouille donc pas.
+- **Sans conclusion** : Bluetooth du PC éteint, absent ou en erreur, réveil du PC. La surveillance attend une nouvelle réponse avant de se réarmer.
+- **Réglage** : « Verrouiller si le téléphone s'éloigne » dans le tray, activé par défaut, disponible quand un téléphone est associé et déjà reconnu.
+- **Adresse** : l'identifiant Bluetooth est retenu à la première signature valide du téléphone (`pair`, `unlock` ou `lock`), jamais écrit dans les journaux.
+- **Limites** : la portée est celle du Bluetooth, murs compris ; le verrouillage arrive environ 30 à 45 s après la perte. Éteindre le téléphone ou son Bluetooth verrouille le PC. Une adresse Bluetooth peut être imitée : cela empêche ce verrouillage automatique, sans jamais déverrouiller.
+
 ## Interface
 
-**Tray** : Verrouiller · Associer un téléphone · Quitter (indisponible en `Locked`). Raccourci global Ctrl+Alt+Maj+L.
+**Tray** : Verrouiller · Associer un téléphone · Verrouiller si le téléphone s'éloigne (case à cocher) · Quitter (indisponible en `Locked`). Raccourci global Ctrl+Alt+Maj+L.
 Sans téléphone associé, le verrouillage reste possible après un avertissement : la sortie se fait par le PIN Windows.
 
 **Écran noir** : fond `#000000`. Au centre du moniteur principal, en gris `#5A5A5A`, Segoe UI : l'heure (48 pt), puis « Verrouillé. Déverrouillez avec votre téléphone. » (14 pt), puis « Secours : Ctrl+Alt+Suppr, puis votre PIN Windows. » (11 pt). Le bloc se décale de quelques pixels chaque minute contre le marquage. Autres moniteurs entièrement noirs.
 
-**Téléphone** : un seul écran, thème sombre. Nom du PC, état (« Verrouillé », « Déverrouillé », « Hors de portée »), un grand bouton « Déverrouiller » qui ouvre l'invite d'empreinte. Sans association : la liste des appareils appairés et un bouton « Associer ce PC ». Les erreurs disent quoi faire (« Bluetooth désactivé. Activez-le pour déverrouiller. »).
+**Téléphone** : un seul écran, thème sombre. Nom du PC, état (« Verrouillé », « Déverrouillé », « Hors de portée »), un grand bouton rond : « Déverrouiller », qui ouvre l'invite d'empreinte, ou « Verrouiller », immédiat, quand le PC est déverrouillé. État inconnu : « Déverrouiller », avec « Verrouiller » en bouton secondaire dessous. Sans association : la liste des appareils appairés et un bouton « Associer ce PC ». Les erreurs disent quoi faire (« Bluetooth désactivé. Activez-le pour déverrouiller. »).
+
+**Widget Android** : une ligne redimensionnable avec le nom du PC et deux boutons, « Verrouiller » et « Déverrouiller ». Pas d'état permanent : il serait souvent faux. « Verrouiller » agit sans ouvrir l'app et affiche « Verrouillage… », puis « Verrouillé » ou l'erreur courte pendant quelques secondes. « Déverrouiller » ouvre directement l'invite d'empreinte. Sans association, le widget ouvre l'app.
 
 ## Sûreté du développement
 
