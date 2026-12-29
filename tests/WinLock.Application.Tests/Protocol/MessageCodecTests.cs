@@ -63,6 +63,7 @@ public class MessageCodecTests
     [InlineData(ResultReason.NotPaired, "notPaired")]
     [InlineData(ResultReason.UnknownKey, "unknownKey")]
     [InlineData(ResultReason.InvalidSignature, "invalidSignature")]
+    [InlineData(ResultReason.NotLocked, "notLocked")]
     [InlineData(ResultReason.PairingClosed, "pairingClosed")]
     [InlineData(ResultReason.PairingRejected, "pairingRejected")]
     [InlineData(ResultReason.InternalError, "internalError")]

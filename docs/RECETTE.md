@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques de la tâche 4, avec l'utilisateur. Critères visés : 1, 2 et 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10) et 6 (essais 11 à 19), avec l'utilisateur. Critères visés : 1, 2, 3 et 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -16,7 +16,7 @@ function Show-WinLockLog { Get-Content "$env:LOCALAPPDATA\WinLock\logs\winlock.l
 ```
 
 - **Lancer** : `Start-WinLock` demande l'élévation (UAC), puis l'icône en cadenas apparaît.
-- **Verrouiller** : Ctrl+Alt+Maj+L, puis Entrée pour accepter l'avertissement « Aucun téléphone n'est associé ».
+- **Verrouiller** : Ctrl+Alt+Maj+L, puis Entrée pour accepter l'avertissement « Aucun téléphone n'est associé », s'il s'affiche.
 - **Le délai part du premier verrouillage** et n'est jamais annulé : l'app s'arrête à son terme, même déverrouillée. Relancer `Start-WinLock` avant chaque essai ; s'il répond « déjà lancé », attendre la fin du délai ou choisir Quitter dans le menu.
 
 **Sorties de secours** : Ctrl+Alt+Suppr puis PIN ; sinon attendre la fin du compte à rebours affiché.
@@ -141,7 +141,108 @@ Start-WinLock 30
 ```
 
 - **À faire** : répondre Non au message, relancer `Start-WinLock 30`, répondre Oui. Ouvrir le menu de l'icône, puis Quitter.
-- **Attendu** : Non ferme l'app sans toucher au fichier. Oui la démarre et laisse un `config.json.<date>.bak` à côté. Icône lisible sur la barre des tâches ; « Associer un téléphone » grisé ; Quitter retire l'icône.
+- **Attendu** : Non ferme l'app sans toucher au fichier. Oui la démarre et laisse un `config.json.<date>.bak` à côté. Icône lisible sur la barre des tâches ; Quitter retire l'icône.
+- **Résultat** :
+
+## Téléphone
+
+Le téléphone et le PC sont déjà appairés dans les paramètres Bluetooth, et l'app Android est installée. L'association est conservée d'un lancement à l'autre. **La sortie de secours reste Ctrl+Alt+Suppr puis PIN.**
+
+Avant de commencer, `Start-WinLock 60`, attendre 5 s, puis lire le journal : il doit contenir `Bluetooth: Listening.`. Sinon, noter la ligne `Bluetooth: the service could not start` et arrêter là.
+
+### 11. Association
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : survoler l'icône. Menu, « Associer un téléphone ». Sur le téléphone, « Associer ce PC », puis l'empreinte. Quand le code arrive, taper Entrée, Espace et O au clavier du PC sans rien cliquer. Comparer les codes, puis cliquer sur « Oui, associer ».
+- **Attendu** : le code s'affiche en moins de 2 s, identique des deux côtés, et les touches n'acceptent rien. « Téléphone associé. » sur le PC, confirmation sur le téléphone. L'info-bulle passe de « aucun téléphone associé » à « téléphone associé ». Le PC n'apparaît pas dans la recherche Bluetooth d'un autre appareil, paramètres Bluetooth de Windows fermés.
+- **Résultat** :
+
+### 12. Déverrouillage par empreinte
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : couper le Wi-Fi du téléphone. Verrouiller (aucun avertissement ne doit s'afficher). Sur le téléphone, « Déverrouiller », puis l'empreinte. Mesurer le temps entre l'empreinte et le retour du bureau. Recommencer une fois.
+- **Attendu** : bureau normal en moins de 5 s, « Déverrouillé » sur le téléphone. Aucune touche coincée. Journal : `Unlocked by the phone.`.
+- **Résultat** :
+
+### 13. Refus et abandon de l'association
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : trois associations de suite. (a) Répondre « Non ». (b) Quand le code est affiché, appuyer sur Retour sur le téléphone, puis recommencer depuis le téléphone sans toucher au PC, et fermer la fenêtre du PC par la croix. (c) Quand le code est affiché, verrouiller ; déverrouiller avec le téléphone.
+- **Attendu** : la fenêtre annonce d'abord que le téléphone déjà associé sera remplacé. (a) Refus affiché des deux côtés. (b) « La connexion avec le téléphone a été interrompue », puis un nouveau code ; la croix vaut un refus. (c) La fenêtre a disparu au retour. L'ancienne association marche toujours, comme le prouve le déverrouillage.
+- **Résultat** :
+
+### 14. Déverrouillage hors de l'écran noir
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : ouvrir l'app Android sans verrouiller. Puis verrouiller, Ctrl+Alt+Suppr, attendre le vrai verrou, et essayer de déverrouiller avec le téléphone. Finir par le PIN.
+- **Attendu** : « Déverrouillé » la première fois. Sous le vrai verrou, le téléphone renvoie vers le PIN et Windows reste verrouillé.
+- **Résultat** :
+
+### 15. Bluetooth du téléphone coupé puis remis
+
+```powershell
+Start-WinLock 90
+```
+
+- **À faire** : verrouiller, couper le Bluetooth du téléphone, essayer de déverrouiller. Le remettre, attendre 5 s, réessayer.
+- **Attendu** : le téléphone demande d'activer le Bluetooth, l'écran noir reste. Le second essai déverrouille.
+- **Résultat** :
+
+### 16. Bluetooth du PC coupé puis remis pendant le verrouillage
+
+```powershell
+Start-WinLock 90
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\bluetooth-off-on.ps1 -DelaySeconds 20 -OffSeconds 10
+```
+
+- **À faire** : verrouiller dans les 15 s. 25 s après la commande, essayer de déverrouiller (Bluetooth coupé), puis de nouveau 15 s plus tard.
+- **Attendu** : premier essai « PC injoignable », l'écran noir reste et Windows ne se verrouille pas. Le second déverrouille. Journal : `BluetoothOff`, puis `Listening` dans les 5 s qui suivent le retour. S'il faut plus de 10 s, le changement n'a pas été signalé par Windows : le noter.
+- **Résultat** :
+
+### 17. Deux essais rapprochés
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : verrouiller. « Déverrouiller » puis annuler l'empreinte, recommencer aussitôt avec l'empreinte. Verrouiller de nouveau et déverrouiller tout de suite.
+- **Attendu** : les deux déverrouillages réussissent, sans « PC injoignable » ni attente anormale.
+- **Résultat** :
+
+### 18. Mise en veille
+
+Lancer sans verrouiller : l'essai porte sur la reprise du service.
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : mettre le PC en veille par le menu Démarrer pendant 1 min, le réveiller, saisir le PIN. Attendre 15 s, verrouiller, déverrouiller avec le téléphone.
+- **Attendu** : déverrouillage normal. Noter les lignes `Bluetooth:` du journal après le réveil.
+- **Résultat** :
+
+### 19. Appareil non appairé
+
+En dernier : l'essai défait l'appairage Bluetooth.
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : dans les paramètres Bluetooth de Windows, supprimer le téléphone, sans rien changer sur le téléphone. Verrouiller, essayer de déverrouiller. Refuser toute demande d'appairage. Sortir par le PIN, puis refaire l'appairage dans les deux sens.
+- **Attendu** : le PC reste verrouillé et le téléphone affiche une erreur. Noter si une demande d'appairage apparaît, et si le journal contient `connection refused`.
 - **Résultat** :
 
 ## Reporté

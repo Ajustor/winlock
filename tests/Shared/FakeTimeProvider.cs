@@ -3,6 +3,7 @@ namespace WinLock.TestSupport;
 /// <summary>Clock moved by hand. Due timers fire synchronously inside <see cref="Advance"/>.</summary>
 internal sealed class FakeTimeProvider : TimeProvider
 {
+    private readonly Lock _lock = new();
     private readonly List<FakeTimer> _timers = [];
     private long _now = 1_000_000;
 
@@ -21,7 +22,13 @@ internal sealed class FakeTimeProvider : TimeProvider
         Interlocked.Add(ref _now, duration.Ticks);
         if (TimersEnabled)
         {
-            foreach (var timer in _timers.ToArray())
+            FakeTimer[] timers;
+            lock (_lock)
+            {
+                timers = [.. _timers];
+            }
+
+            foreach (var timer in timers)
             {
                 timer.FireIfDue();
             }
@@ -32,7 +39,11 @@ internal sealed class FakeTimeProvider : TimeProvider
     {
         var timer = new FakeTimer(this, callback, state);
         timer.Change(dueTime, period);
-        _timers.Add(timer);
+        lock (_lock)
+        {
+            _timers.Add(timer);
+        }
+
         return timer;
     }
 

@@ -5,7 +5,12 @@ namespace WinLock.App;
 /// <summary>Every message shown outside the black screen.</summary>
 internal static class Dialogs
 {
+    public const string PairMenuEntry = "Associer un téléphone";
+
     private const string Title = "WinLock";
+
+    public static string TrayTooltip(bool isPhonePaired) =>
+        isPhonePaired ? "WinLock : téléphone associé" : "WinLock : aucun téléphone associé";
 
     public static void ShowInvalidArguments(string error) => Show(error, MessageBoxIcon.Error);
 
@@ -28,7 +33,8 @@ internal static class Dialogs
     /// <summary>Locking without a phone is allowed: only the Windows PIN will unlock.</summary>
     public static bool ConfirmLockWithoutPhone() => Ask(
         "Aucun téléphone n'est associé.\n\n"
-        + "Pour déverrouiller, il faudra faire Ctrl+Alt+Suppr, puis saisir votre PIN Windows.\n\n"
+        + $"Pour en associer un, choisissez « {PairMenuEntry} » dans le menu de l'icône WinLock.\n\n"
+        + "Sans téléphone, il faudra faire Ctrl+Alt+Suppr, puis saisir votre PIN Windows pour déverrouiller.\n\n"
         + "Verrouiller quand même ?",
         MessageBoxDefaultButton.Button1);
 

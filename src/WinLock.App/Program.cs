@@ -1,9 +1,15 @@
 using WinLock.App.Overlay;
+using WinLock.App.Pairing;
 using WinLock.App.Startup;
 using WinLock.App.Tray;
+using WinLock.Application.Connections;
 using WinLock.Application.Locking;
+using WinLock.Application.Pairing;
 using WinLock.Application.Ports;
+using WinLock.Application.Unlocking;
 using WinLock.Domain;
+using WinLock.Infrastructure.Bluetooth;
+using WinLock.Infrastructure.Cryptography;
 using WinLock.Infrastructure.Input;
 using WinLock.Infrastructure.Logging;
 using WinLock.Infrastructure.Power;
@@ -50,15 +56,17 @@ internal static class Program
         var devRelease = options.ReleaseAfterSeconds is { } seconds
             ? new DevRelease(seconds, () => ExitCode.Kill(ExitCode.DevRelease))
             : null;
-        using var screen = new LockScreen(new UiThread(context), () => devRelease?.RemainingSeconds);
+        var ui = new UiThread(context);
+        using var screen = new LockScreen(ui, () => devRelease?.RemainingSeconds);
         using var input = new InputBlocker(log);
         using var session = new WindowsSession(TimeProvider.System, log);
+        var pairingWindow = new PairingWindow(TimeProvider.System);
         using var controller = new LockController(
             screen,
             input,
             session,
             new PowerManager(),
-            new PairingWindow(TimeProvider.System),
+            pairingWindow,
             log,
             beforeLock: devRelease is null ? null : devRelease.Arm);
         new CrashGuard(controller, log).Install();
@@ -74,7 +82,11 @@ internal static class Program
             return ExitCode.Failure;
         }
 
-        using var tray = new TrayApplication(controller, store, log);
+        using var transport = new RfcommTransport(log);
+        using var pairing = new PairingDialog(ui, controller, pairingWindow, store, transport);
+        transport.Start(CreateServer(controller, pairingWindow, pairing, store, log).ServeAsync);
+
+        using var tray = new TrayApplication(controller, store, pairing, log);
 
         // From inside the loop: the user can already lock or quit while the message is displayed.
         context.Post(_ => tray.RegisterShortcut(), null);
@@ -88,6 +100,23 @@ internal static class Program
 
         log.Write("Stopped.");
         return ExitCode.Success;
+    }
+
+    private static ServePhoneUseCase CreateServer(
+        LockController controller, PairingWindow window, IPairingPrompt prompt, IPairingStore store, IEventLog log)
+    {
+        // Shared: an attacker must not get more attempts by alternating the requests.
+        var limiter = new FailureLimiter(TimeProvider.System);
+        var verifier = new EcdsaSignatureVerifier();
+        return new ServePhoneUseCase(
+            store,
+            new UnlockUseCase(store, verifier, limiter),
+            new PairPhoneUseCase(store, verifier, limiter, window),
+            controller,
+            prompt,
+            Environment.MachineName,
+            TimeProvider.System,
+            log);
     }
 
     /// <summary>Returns false if the user prefers to quit, or if there is no way to go on.</summary>

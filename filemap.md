@@ -27,8 +27,10 @@
 - `src/WinLock.Application/Protocol/` — messages, JSON, encadrement, charges signées
 - `src/WinLock.Application/Ports/` — interfaces implémentées par l'infrastructure
 - `src/WinLock.Application/Locking/LockController.cs` — verrouiller, déverrouiller, anomalies, session Windows ; une seule file d'événements
+- `src/WinLock.Application/Connections/` — une connexion de téléphone : `hello`, demande, `result` ; délais et nombre de connexions
 - `src/WinLock.Application/Unlocking/`, `Pairing/` — cas d'usage et leurs résultats
 - `src/WinLock.Infrastructure/` — implémentation des ports (Win32, WinRT, Bluetooth, stockage)
+- `src/WinLock.Infrastructure/Bluetooth/` — serveur RFCOMM : redémarrages (`RfcommTransport`), appels WinRT (`WindowsBluetooth`)
 - `src/WinLock.Infrastructure/Input/` — hooks clavier et souris : décision (`InputFilter`), thread dédié (`HookThread`)
 - `src/WinLock.Infrastructure/Session/` — notifications de session, bureau sécurisé, vrai verrou Windows et ses relances
 - `src/WinLock.Infrastructure/Power/PowerManager.cs` — anti-veille
@@ -40,14 +42,16 @@
 - `src/WinLock.App/Dialogs.cs` — tous les messages affichés hors de l'écran noir
 - `src/WinLock.App/Startup/` — options, libération automatique de développement, erreurs imprévues
 - `src/WinLock.App/Overlay/` — écran noir : fenêtres, textes, moniteurs
+- `src/WinLock.App/Pairing/` — fenêtre d'association : textes, affichage, lien avec les demandes
 - `src/WinLock.App/Tray/` — icône, menu, raccourci global
 - `src/WinLock.App/app.manifest` — compatibilité Windows 10/11 et `requireAdministrator` ; le DPI se règle dans le `.csproj`
 - `src/WinLock.Guardian/` — exécutable sans interface : surveillance de l'app
 - `tests/WinLock.Domain.Tests/` — tests du domaine
 - `tests/WinLock.Application.Tests/` — tests des cas d'usage, ports simulés
-- `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels ; jamais de hook ni de verrou
+- `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels, Bluetooth simulé ; jamais de hook, de verrou ni de service Bluetooth
 - `tests/WinLock.App.Tests/` — options, textes, icône ; ne lancent jamais l'app
 - `tests/Shared/` — horloge simulée et lecture de `docs/test-vectors.json`, liées dans les projets de tests
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
+- `tools/bluetooth-off-on.ps1` — recette : Bluetooth du PC éteint puis rallumé, en différé
 - `tools/toast.ps1` — recette : notification Windows différée
 - `tools/external-input.ps1` — recette : clic, saisie et capture par un programme extérieur non élevé

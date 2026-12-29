@@ -39,8 +39,8 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 | `src/WinLock.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
 
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
-- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`, `IEventLog`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
-- `ILockScreen` est implémenté dans `App` ; les autres dans `Infrastructure`.
+- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `IPairingPrompt`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`, `IEventLog`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
+- `ILockScreen` et `IPairingPrompt` sont implémentés dans `App` ; les autres dans `Infrastructure`.
 - Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Infrastructure.Tests` (cryptographie et stockage réels), `tests/WinLock.Architecture.Tests` (sens des dépendances).
 - `spike/` : prototype jetable de la validation, hors architecture, supprimé ensuite.
 - `android/` suit le même découpage par packages : `domain`, `data` (Keystore, RFCOMM), `ui`. Un seul module Gradle.
@@ -114,7 +114,12 @@ Précisions :
 - **Charge signée** : préfixe en ASCII, sans terminateur ni séparateur, puis les octets bruts.
 - `version` : entier, `1`. `state` : `unlocked`, `locked` ou `windowsLocked`. `phoneName` : 1 à 64 unités UTF-16, pas uniquement des espaces, sans caractère de contrôle.
 - **Une tentative par connexion** : le premier `unlock` ou `pair` consomme le nonce, même s'il est refusé. Le PC répond `result` puis ferme ; pour réessayer, le téléphone se reconnecte. Un nonce est expiré dès 30 s révolues.
-- **Échecs** : seules les signatures invalides comptent, `unlock` et `pair` confondus, toutes connexions confondues. Un déverrouillage ou une association réussis remettent le compteur à zéro. Les tentatives faites pendant les 60 s sont refusées sans prolonger le délai.
+- **Délais du PC** : `hello` puis `result` partent en 5 s au plus, sinon la connexion est coupée. Un téléphone peut lire `hello` et partir. Sans demande complète à l'expiration du nonce, le PC coupe sans répondre. Après `result`, il laisse 2 s au téléphone pour fermer en premier, afin que la réponse ne soit pas perdue. Après sa demande, le téléphone n'envoie plus rien : tout octet reçu vaut une coupure.
+- **Coupure** : une demande `unlock` reçue en entier est traitée même si le téléphone est déjà parti. Une demande `pair` est abandonnée.
+- **Connexions simultanées** : 4 au plus. Une nouvelle connexion prend la place de la plus ancienne qui n'a pas encore prouvé sa clef ; un client silencieux ne bloque donc personne. Une demande signée en cours de traitement n'est jamais coupée.
+- **Trame illisible** : le PC répond `malformedMessage` si le téléphone écoute encore, puis coupe. Si la configuration est illisible avant `hello`, il coupe sans rien envoyer.
+- **Appairage** : le service n'est pas découvrable. Le PC refuse aussi, avant `hello`, un appareil dont l'appairage Windows est absent ou non authentifié.
+- **Échecs** : seules les signatures invalides comptent, `unlock` et `pair` confondus, toutes connexions confondues. Une signature `unlock` valide, même suivie de `notLocked`, ou une association réussie remettent le compteur à zéro. Les tentatives faites pendant les 60 s sont refusées sans prolonger le délai.
 
 `reason` est toujours présent. Le téléphone traite une valeur inconnue comme un refus générique.
 

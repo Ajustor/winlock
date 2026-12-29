@@ -31,6 +31,20 @@ public sealed class PairingWindow
         }
     }
 
+    /// <summary>Zero if the window is closed.</summary>
+    public TimeSpan Remaining
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _opening is not null && IsCurrent(_opening)
+                    ? Duration - _time.GetElapsedTime(_opening.OpenedAt)
+                    : TimeSpan.Zero;
+            }
+        }
+    }
+
     /// <summary>Opens a new window; a request started in the previous one can no longer succeed.</summary>
     public void Open() => Replace(new Opening(_time));
 

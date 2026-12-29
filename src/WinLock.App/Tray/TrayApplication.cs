@@ -1,3 +1,4 @@
+using WinLock.App.Pairing;
 using WinLock.Application.Locking;
 using WinLock.Application.Ports;
 using WinLock.Domain;
@@ -9,6 +10,7 @@ internal sealed class TrayApplication : ApplicationContext
 {
     private readonly LockController _controller;
     private readonly IPairingStore _store;
+    private readonly PairingDialog _pairing;
     private readonly IEventLog _log;
     private readonly PadlockIcon _icon = new(SystemInformation.SmallIconSize.Width);
     private readonly ContextMenuStrip _menu = new();
@@ -16,24 +18,26 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly ShortcutWindow _shortcut;
     private bool _isAsking;
 
-    public TrayApplication(LockController controller, IPairingStore store, IEventLog log)
+    public TrayApplication(LockController controller, IPairingStore store, PairingDialog pairing, IEventLog log)
     {
         _controller = controller;
         _store = store;
+        _pairing = pairing;
         _log = log;
 
         _menu.Items.Add("Verrouiller", null, (_, _) => RequestLock());
-        _menu.Items.Add(new ToolStripMenuItem("Associer un téléphone") { Enabled = false });
+        var pair = _menu.Items.Add(Dialogs.PairMenuEntry, null, OnPair);
         var quit = _menu.Items.Add("Quitter", null, OnQuit);
-        _menu.Opening += (_, _) => quit.Enabled = _controller.State == LockState.Unlocked;
+        _menu.Opening += (_, _) => pair.Enabled = quit.Enabled = _controller.State == LockState.Unlocked;
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _icon.Icon,
-            Text = "WinLock",
             ContextMenuStrip = _menu,
             Visible = true,
         };
+        UpdateTooltip();
+        _pairing.Paired += UpdateTooltip;
         _shortcut = new ShortcutWindow(RequestLock);
     }
 
@@ -50,6 +54,7 @@ internal sealed class TrayApplication : ApplicationContext
     {
         if (disposing)
         {
+            _pairing.Paired -= UpdateTooltip;
             _shortcut.Dispose();
             _notifyIcon.Dispose();
             _menu.Dispose();
@@ -86,6 +91,8 @@ internal sealed class TrayApplication : ApplicationContext
         _ = _controller.LockAsync();
     }
 
+    private void UpdateTooltip() => _notifyIcon.Text = Dialogs.TrayTooltip(IsPhonePaired());
+
     private bool IsPhonePaired()
     {
         try
@@ -95,10 +102,12 @@ internal sealed class TrayApplication : ApplicationContext
         catch (PairingStoreException exception)
         {
             // No phone can unlock with an unreadable configuration.
-            _log.Write($"Configuration unreadable when locking: {exception.Message}");
+            _log.Write($"Configuration unreadable: {exception.Message}");
             return false;
         }
     }
+
+    private async void OnPair(object? sender, EventArgs e) => await _pairing.OpenAsync();
 
     private async void OnQuit(object? sender, EventArgs e)
     {

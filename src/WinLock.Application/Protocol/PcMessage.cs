@@ -47,6 +47,9 @@ public enum ResultReason
     NotPaired,
     UnknownKey,
     InvalidSignature,
+
+    /// <summary>Valid signature, but nothing to unlock, or Windows waits for the PIN.</summary>
+    NotLocked,
     PairingClosed,
     PairingRejected,
 }

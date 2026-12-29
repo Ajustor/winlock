@@ -17,6 +17,23 @@ public class PairingWindowTests
         Assert.False(_window.TryBegin(out _));
     }
 
+    [Fact]
+    public void TellsTheRemainingTime()
+    {
+        Assert.Equal(TimeSpan.Zero, _window.Remaining);
+
+        _window.Open();
+        Assert.Equal(PairingWindow.Duration, _window.Remaining);
+        _time.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(TimeSpan.FromSeconds(90), _window.Remaining);
+        _time.Advance(TimeSpan.FromSeconds(100));
+        Assert.Equal(TimeSpan.Zero, _window.Remaining);
+
+        _window.Open();
+        _window.Close();
+        Assert.Equal(TimeSpan.Zero, _window.Remaining);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
