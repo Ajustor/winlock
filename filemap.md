@@ -1,5 +1,6 @@
 # Filemap
 
+- `README.md` — mode d'emploi pour l'utilisateur : installation, association, secours, limites
 - `docs/SPEC.md` — comportement, sécurité, protocole, interface ; à lire avant toute tâche
 - `docs/PLAN.md` — tâches, dépendances, statut ; à mettre à jour après chaque acceptation
 - `android/` — app Android : un module Gradle, versions dans `gradle/libs.versions.toml`
@@ -55,6 +56,11 @@
 - `tests/WinLock.App.Tests/` — options, textes, icône ; ne lancent jamais l'app
 - `tests/Shared/` — horloge simulée et lecture de `docs/test-vectors.json`, liées dans les projets de tests
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
+- `.github/workflows/release.yml` — release sur un tag `v*` ; mode d'emploi dans `docs/RELEASE.md`
+- `tools/release-version.ps1` — tag vers version et `versionCode`, avec auto-contrôle
+- `tools/package.ps1` — archive Windows d'une version ; appelé par la release, publication et contrôles dans un dossier temporaire
+- `tools/installer/` — contenu de l'archive : `install.ps1` (copie, droits, tâche planifiée, retour en arrière), `uninstall.ps1`, `common.ps1` partagé, lanceurs `.cmd`, `LISEZMOI.txt` ; Windows PowerShell 5.1, UTF-8 avec BOM
+- `tools/installer-check.ps1` — logique de l'installateur essayée dans un dossier temporaire ; lancé par `tests/WinLock.App.Tests/InstallerTests.cs`
 - `tools/bluetooth-off-on.ps1` — recette : Bluetooth du PC éteint puis rallumé, en différé
 - `tools/guardian-trial.ps1` — recette : arrêt ou suspension de l'app ou du gardien en différé, délai du vrai verrou
 - `tools/toast.ps1` — recette : notification Windows différée

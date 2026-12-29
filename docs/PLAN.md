@@ -42,7 +42,7 @@ Vérification : `gradlew assembleDebug` et tests unitaires sur `docs/test-vector
 Orchestrateur et utilisateur, téléphone branché en USB. Dépend de : 5, 6, 7.
 Vérification : tous les critères de « Définition de terminé ».
 
-## [ ] 9. Installation et mode d'emploi
+## [x] 9. Installation et mode d'emploi
 Tier : medium. Dépend de : 5, 6.
 Publication Release, script d'installation et de désinstallation (Program Files, tâche planifiée élevée), README court. Pas de trimming : le JSON utilise la réflexion.
 Vérification : installation, redémarrage, verrouillage, désinstallation propre.

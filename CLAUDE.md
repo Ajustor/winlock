@@ -6,6 +6,7 @@ Verrou d'écran Windows laissant tourner les agents, ouvert par empreinte Androi
 
 - Build : `dotnet build`
 - Tests : `dotnet test`
+- Archive Windows : `./tools/package.ps1 -Version X.Y.Z -OutputDirectory publish/paquet` (PowerShell 7)
 - Android : `cd android && ./gradlew assembleDebug testDebugUnitTest`
 
 ## Règles

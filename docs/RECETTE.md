@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19) et 5 (essais 20 à 26), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26) et 9 (essais 27 à 33), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -336,6 +336,72 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-C
 
 - **À faire** : verrouiller, fermer le capot 20 s, le rouvrir, saisir le PIN si Windows le demande, sinon attendre. Verrouiller de nouveau avant la fermeture de session. Se reconnecter et lire les deux journaux.
 - **Attendu** : au réveil, ni `The guardian no longer answers` ni `The application no longer answers`. La session se ferme sans rester bloquée. Le journal du gardien peut finir par `The application stopped while armed`, ce qui est voulu.
+- **Résultat** :
+
+## Installation
+
+Tâche 9. **La version installée n'a pas de libération automatique : la seule sortie de secours est Ctrl+Alt+Suppr puis PIN.** Quitter d'abord toute version de développement. Téléphone déjà appairé dans Windows.
+
+```powershell
+./tools/package.ps1 -Version 0.1.0-rc.1 -OutputDirectory publish/paquet
+Expand-Archive publish/paquet/WinLock-0.1.0-rc.1-win-x64.zip publish/paquet/rc1
+./tools/package.ps1 -Version 0.1.0-rc.2 -OutputDirectory publish/paquet
+Expand-Archive publish/paquet/WinLock-0.1.0-rc.2-win-x64.zip publish/paquet/rc2
+```
+
+Pour la recette d'une release, utiliser à la place l'archive téléchargée sur GitHub et noter les avertissements de Windows. Les essais 28 à 30 utilisent `Show-WinLockLog` et `Start-GuardianTrial`, définis plus haut.
+
+### 27. Première installation
+
+- **À faire** : double-cliquer sur `publish\paquet\rc1\Installer.cmd`. Refuser une première fois la demande d'autorisation, puis recommencer et accepter. Accepter le lancement. Ensuite, dans PowerShell **non élevé** :
+
+```powershell
+Get-Process WinLock.* | Select-Object Name, PriorityClass
+Set-Content 'C:\Program Files\WinLock\essai.txt' x
+Export-ScheduledTask WinLock
+```
+
+- **Attendu** : le refus ne modifie rien. Puis accents corrects dans les deux fenêtres, cadenas affiché, deux process, sans seconde invite. L'app est en priorité `Normal`, le gardien en `High` ; une colonne vide se lit dans un terminal élevé. L'écriture est refusée. La tâche porte l'identifiant de l'utilisateur, `HighestAvailable`, `Priority` 4 et `AllowHardTerminate` `false`.
+- **Résultat** :
+
+### 28. Fin de la tâche planifiée, sans verrouiller
+
+- **À faire** : session **déverrouillée**, noter les identifiants de `Get-Process WinLock.*`. Planificateur de tâches, bibliothèque, WinLock, « Fin ». Attendre 1 min, puis relancer `Get-Process WinLock.*`.
+- **Attendu** : les deux mêmes process, avec ou sans message d'erreur du Planificateur. **S'ils ont disparu, « Fin » ouvrirait un PC verrouillé : le noter et revoir le lancement du gardien.**
+- **Résultat** :
+
+### 29. App arrêtée de force, lancée par la tâche
+
+À faire avant tout usage réel : le Planificateur place l'app et le gardien dans un même groupe de process.
+
+- **À faire** : vérifier que WinLock vient de la tâche (sinon, quitter puis rouvrir la session). `Start-GuardianTrial KillApp`, verrouiller dans les 15 s, attendre le vrai verrou, saisir le PIN.
+- **Attendu** : comme l'essai 21, verrou Windows en moins de 5 s. **Si le bureau reste ouvert, ne pas utiliser la version installée.**
+- **Résultat** :
+
+### 30. Redémarrage
+
+- **À faire** : sur batterie, redémarrer le PC et ouvrir la session. Verrouiller, déverrouiller avec le téléphone, verrouiller de nouveau, sortir par Ctrl+Alt+Suppr et PIN. Brancher puis débrancher le secteur, attendre 1 min.
+- **Attendu** : cadenas présent sans invite ni fenêtre, après un délai à noter. Verrou normal. L'app tourne toujours après le changement d'alimentation. Journal : `Automatic release: none`.
+- **Résultat** :
+
+### 31. Mise à jour
+
+- **À faire** : WinLock lancé, double-cliquer sur `publish\paquet\rc2\Installer.cmd`. Appuyer sur Entrée sans quitter WinLock ; puis verrouiller, déverrouiller avec le téléphone, quitter par le menu et appuyer sur Entrée.
+- **Attendu** : tant que WinLock tourne, la question revient et rien n'est demandé par Windows. Ensuite, l'installation annonce la version actuelle, 0.1.0-rc.1. `Program Files` ne contient plus que `WinLock`, sans `.new` ni `.old`, et `(Get-Item 'C:\Program Files\WinLock\WinLock.App.exe').VersionInfo.ProductVersion` vaut `0.1.0-rc.2`. Le téléphone déverrouille sans nouvelle association.
+- **Résultat** :
+
+### 32. Autre compte pour l'élévation
+
+Seulement si un second compte administrateur existe.
+
+- **À faire** : depuis un compte ordinaire, double-cliquer sur `Installer.cmd`.
+- **Attendu** : refus avant toute demande d'autorisation, car WinLock ne pourrait pas démarrer dans ce compte.
+- **Résultat** :
+
+### 33. Désinstallation
+
+- **À faire** : WinLock lancé, double-cliquer sur `C:\Program Files\WinLock\Desinstaller.cmd` et répondre oui. Quitter WinLock quand le programme le demande, garder l'association. Réinstaller, déverrouiller une fois avec le téléphone, puis désinstaller en supprimant l'association.
+- **Attendu** : après la première, plus de dossier `C:\Program Files\WinLock` ni de tâche (`Get-ScheduledTask WinLock` échoue), et `%LOCALAPPDATA%\WinLock` intact ; l'association marche encore après la réinstallation. Après la seconde, ce dossier a disparu aussi. Aucun message d'erreur dans la fenêtre de commande.
 - **Résultat** :
 
 ## Reporté

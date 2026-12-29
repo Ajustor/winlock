@@ -1,0 +1,25 @@
+﻿WinLock pour Windows
+
+Verrouille l'écran, le clavier et la souris sans arrêter vos programmes, et se déverrouille
+avec l'empreinte de votre téléphone Android, en Bluetooth.
+
+INSTALLER OU METTRE À JOUR
+1. Extrayez toute l'archive ZIP dans un nouveau dossier.
+2. Si WinLock est déjà lancé, quittez-le par son menu, dans la zone de notification.
+3. Double-cliquez sur Installer.cmd et acceptez la demande de Windows.
+   WinLock n'est pas signé : si Windows affiche un avertissement, choisissez
+   « Informations complémentaires », puis « Exécuter quand même ».
+
+PREMIÈRE UTILISATION
+1. Appairez le téléphone et le PC dans les paramètres Bluetooth de Windows.
+2. Clic droit sur le cadenas de WinLock, « Associer un téléphone », puis « Associer ce PC »
+   dans l'application du téléphone.
+3. Verrouillez avec Ctrl+Alt+Maj+L.
+
+EN CAS DE PROBLÈME
+Vous pouvez toujours sortir par Ctrl+Alt+Suppr, puis votre PIN Windows.
+
+DÉSINSTALLER
+Double-cliquez sur Desinstaller.cmd, ici ou dans C:\Program Files\WinLock.
+
+Mode d'emploi, limites et téléchargements : https://github.com/Ajustor/winlock
