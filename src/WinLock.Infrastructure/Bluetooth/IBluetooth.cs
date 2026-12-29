@@ -1,3 +1,5 @@
+using WinLock.Application.Ports;
+
 namespace WinLock.Infrastructure.Bluetooth;
 
 internal enum BluetoothAvailability
@@ -19,7 +21,7 @@ internal interface IBluetooth : IDisposable
     Task<BluetoothAvailability> GetAvailabilityAsync(CancellationToken cancellationToken);
 
     /// <summary>Accepts connections until the result is disposed, which leaves the accepted ones open.</summary>
-    /// <param name="accepted">Called from any thread, with a stream to dispose. It does not block.</param>
+    /// <param name="accepted">Called from any thread, with a connection to serve, whose stream is to be disposed. It does not block.</param>
     /// <param name="cancellationToken">Gives up starting.</param>
-    Task<IDisposable> ListenAsync(Action<Stream> accepted, CancellationToken cancellationToken);
+    Task<IDisposable> ListenAsync(Action<PhoneLink> accepted, CancellationToken cancellationToken);
 }

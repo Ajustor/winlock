@@ -12,6 +12,19 @@ internal sealed class FakeTimeProvider : TimeProvider
     /// <summary>When false, timers never fire: simulates a late timer.</summary>
     public bool TimersEnabled { get; set; } = true;
 
+    /// <summary>Time before the next timer is due, or null if none is waiting.</summary>
+    public TimeSpan? UntilNextTimer
+    {
+        get
+        {
+            lock (_lock)
+            {
+                var dueAt = _timers.Min(timer => timer.DueAt);
+                return dueAt is null ? null : TimeSpan.FromTicks(dueAt.Value - GetTimestamp());
+            }
+        }
+    }
+
     public override long GetTimestamp() => Interlocked.Read(ref _now);
 
     // The rules must not depend on the wall clock, which the user or NTP can change.
@@ -50,6 +63,8 @@ internal sealed class FakeTimeProvider : TimeProvider
     private sealed class FakeTimer(FakeTimeProvider time, TimerCallback callback, object? state) : ITimer
     {
         private long? _dueAt;
+
+        public long? DueAt => _dueAt;
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {

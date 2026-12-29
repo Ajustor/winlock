@@ -15,6 +15,12 @@ internal static class TestVectors
 
     public static byte[] KeyId => Bytes("testOnlyKey", "keyId");
 
+    public static byte[] LockPublicKey => Bytes("testOnlyLockKey", "publicKeySpki");
+
+    public static byte[] LockPrivateKey => Bytes("testOnlyLockKey", "privateKeyPkcs8");
+
+    public static byte[] LockKeyId => Bytes("testOnlyLockKey", "keyId");
+
     public static byte[] PcIdBytes => Bytes("pcId");
 
     public static byte[] NonceBytes => Bytes("nonce");
@@ -23,13 +29,19 @@ internal static class TestVectors
 
     public static byte[] UnlockSignature => Bytes("unlock", "signature");
 
+    public static byte[] LockPayload => Bytes("lock", "payload");
+
+    public static byte[] LockSignature => Bytes("lock", "signature");
+
     public static byte[] PairPayload => Bytes("pair", "payload");
 
     public static byte[] PairSignature => Bytes("pair", "signature");
 
     public static string PhoneName => (string)Message("pair")["phoneName"]!;
 
-    public static string PairingCode => PairingCodes.Single(item => item.Nonce.SequenceEqual(NonceBytes)).Code;
+    /// <summary>Code of <see cref="NonceBytes"/>. The derivation itself is checked against <see cref="PairingCodes"/>.</summary>
+    public static string PairingCode => Domain.PairingCode.Derive(
+        PublicKey, LockPublicKey, PcId, new Nonce(NonceBytes, TimeProvider.System));
 
     public static IReadOnlyList<(byte[] Nonce, string Code)> PairingCodes =>
         [.. Root["pairingCodes"]!.AsArray().Select(item =>
@@ -37,8 +49,13 @@ internal static class TestVectors
 
     public static PcId PcId => new(PcIdBytes);
 
+    /// <summary>Not in the shared file: each app knows only the address of the other.</summary>
+    public static BluetoothAddress Address => new(0xA1B2C3D4E5F6);
+
     public static PairedPhone Phone =>
-        PairedPhone.TryCreate(PublicKey, PhoneName, out var phone) ? phone : throw new InvalidOperationException();
+        PairedPhone.TryCreate(PublicKey, PhoneName, out var phone, LockPublicKey)
+            ? phone
+            : throw new InvalidOperationException();
 
     public static JsonNode Message(string name) => Root["messages"]![name]!["json"]!;
 

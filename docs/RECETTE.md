@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19) et 5 (essais 20 à 26), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26), 12 et 13 (essais 27 à 32), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -336,6 +336,71 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-C
 
 - **À faire** : verrouiller, fermer le capot 20 s, le rouvrir, saisir le PIN si Windows le demande, sinon attendre. Verrouiller de nouveau avant la fermeture de session. Se reconnecter et lire les deux journaux.
 - **Attendu** : au réveil, ni `The guardian no longer answers` ni `The application no longer answers`. La session se ferme sans rester bloquée. Le journal du gardien peut finir par `The application stopped while armed`, ce qui est voulu.
+- **Résultat** :
+
+## Verrouillage par le téléphone et présence
+
+Deux apps à jour, puis **nouvelle association** (essai 11). Dans la même session PowerShell. Lire `Show-WinLockLog` après chaque essai : la ligne `Phone probe:` dit ce que Windows a répondu, sans adresse. **Noter chaque ligne nouvelle.**
+
+### 27. Verrouiller depuis le téléphone
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : « Verrouiller » sur le téléphone. Déverrouiller avec l'empreinte, verrouiller avec Ctrl+Alt+Maj+L, puis de nouveau « Verrouiller » si le téléphone le propose. Finir par l'empreinte.
+- **Attendu** : écran noir en moins de 5 s, sans empreinte ni message sur le PC. L'empreinte reste exigée pour déverrouiller. Journal : `Lock request genuine. State: Locked.`.
+- **Résultat** :
+
+### 28. Bluetooth du téléphone coupé
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : ne pas verrouiller. Vérifier dans le menu que « Verrouiller si le téléphone s'éloigne » est coché. Attendre 30 s, couper le Bluetooth du téléphone, chronométrer. Le remettre et déverrouiller avec l'empreinte.
+- **Attendu** : verrouillage en 30 à 45 s. Journal : `Phone probe: Answered`, `Phone probe: Missed (…)`, puis `Automatic lock: the phone is gone`. Si `Answered` ou `Inconclusive` reste affiché sans Bluetooth, la détection est à revoir : noter la ligne exacte.
+- **Résultat** :
+
+### 29. S'éloigner, puis coupure brève
+
+```powershell
+Start-WinLock 120
+```
+
+- **À faire** : attendre 30 s, couper le Bluetooth du téléphone 10 s, le remettre, travailler 2 min écran du téléphone éteint. Puis partir avec le téléphone à plus de 20 m pendant 1 min, et revenir.
+- **Attendu** : la coupure brève et l'attente ne verrouillent pas. Au retour, le PC est verrouillé ; l'empreinte le rouvre.
+- **Résultat** :
+
+### 30. Ouvrir avec le PIN, sans le téléphone
+
+```powershell
+Start-WinLock 120
+```
+
+- **À faire** : couper le Bluetooth du téléphone, verrouiller, sortir par Ctrl+Alt+Suppr et PIN. Attendre 90 s, téléphone toujours coupé. Écouter un casque Bluetooth pendant ce temps, si possible.
+- **Attendu** : le PC ne se reverrouille pas. Noter toute coupure du son : le PC continue d'appeler le téléphone toutes les 10 s.
+- **Résultat** :
+
+### 31. Bluetooth du PC coupé
+
+```powershell
+Start-WinLock 60
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\bluetooth-off-on.ps1 -DelaySeconds 40 -OffSeconds 60
+```
+
+- **À faire** : ne pas verrouiller, garder le téléphone à côté, attendre 2 min.
+- **Attendu** : aucun verrouillage. Journal : `Phone watch suspended`, puis `the phone answers` après le retour du Bluetooth.
+- **Résultat** :
+
+### 32. Réglage dans le menu
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : décocher le réglage, quitter, relancer : il doit rester décoché. Couper le Bluetooth du téléphone 1 min, le remettre, recocher. Avec une configuration sans association, survoler l'entrée grisée.
+- **Attendu** : aucun verrouillage tant que le réglage est décoché. L'entrée grisée explique pourquoi dans une info-bulle.
 - **Résultat** :
 
 ## Reporté

@@ -19,11 +19,21 @@ public class MessageCodecTests
     }
 
     [Fact]
+    public async Task LockVectorIsDecoded()
+    {
+        var message = Assert.IsType<LockMessage>(await DecodeFrame("lock"));
+
+        Assert.Equal(TestVectors.LockKeyId, message.KeyId);
+        Assert.Equal(TestVectors.LockSignature, message.Signature);
+    }
+
+    [Fact]
     public async Task PairVectorIsDecoded()
     {
         var message = Assert.IsType<PairMessage>(await DecodeFrame("pair"));
 
         Assert.Equal(TestVectors.PublicKey, message.PublicKey);
+        Assert.Equal(TestVectors.LockPublicKey, message.LockPublicKey);
         Assert.Equal(TestVectors.PhoneName, message.PhoneName);
         Assert.Equal(TestVectors.PairSignature, message.Signature);
     }
@@ -128,9 +138,13 @@ public class MessageCodecTests
     [InlineData("""{"type":"unlock","keyId":"AQ==","signature":"é"}""")]
     [InlineData("""{"type":"unlock","keyId":"AQ==","signature":"AQ==","signature":"AQ=="}""")]
     [InlineData("""{"type":"unlock","type":"pair","keyId":"AQ==","signature":"AQ=="}""")]
-    [InlineData("""{"type":"pair","publicKey":"AQ==","signature":"AQ=="}""")]
-    [InlineData("""{"type":"pair","publicKey":"AQ==","phoneName":null,"signature":"AQ=="}""")]
-    [InlineData("""{"type":"pair","publicKey":"AQ==","phoneName":"\ud800","signature":"AQ=="}""")]
+    [InlineData("""{"type":"lock","keyId":"AQ=="}""")]
+    [InlineData("""{"type":"lock","keyId":"AQ==","signature":null}""")]
+    [InlineData("""{"type":"pair","publicKey":"AQ==","lockPublicKey":"AQ==","signature":"AQ=="}""")]
+    [InlineData("""{"type":"pair","publicKey":"AQ==","phoneName":"a","signature":"AQ=="}""")]
+    [InlineData("""{"type":"pair","publicKey":"AQ==","lockPublicKey":null,"phoneName":"a","signature":"AQ=="}""")]
+    [InlineData("""{"type":"pair","publicKey":"AQ==","lockPublicKey":"AQ==","phoneName":null,"signature":"AQ=="}""")]
+    [InlineData("""{"type":"pair","publicKey":"AQ==","lockPublicKey":"AQ==","phoneName":"\ud800","signature":"AQ=="}""")]
     public void MalformedMessageIsRefused(string json)
     {
         Assert.False(MessageCodec.TryDecode(Encoding.UTF8.GetBytes(json), out var message));
@@ -140,7 +154,7 @@ public class MessageCodecTests
     [Fact]
     public void InvalidUtf8IsRefused()
     {
-        byte[] json = [.. """{"type":"pair","publicKey":"AQ==","signature":"AQ==","phoneName":"""u8, 0x22, 0xC3, 0x28, 0x22, 0x7D];
+        byte[] json = [.. """{"type":"pair","publicKey":"AQ==","lockPublicKey":"AQ==","signature":"AQ==","phoneName":"""u8, 0x22, 0xC3, 0x28, 0x22, 0x7D];
 
         Assert.False(MessageCodec.TryDecode(json, out _));
     }
@@ -155,6 +169,7 @@ public class MessageCodecTests
 
     [Theory]
     [InlineData("unlock")]
+    [InlineData("lock")]
     [InlineData("pair")]
     public void DamagedMessageNeverThrows(string vector)
     {

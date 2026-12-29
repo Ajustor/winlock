@@ -11,6 +11,10 @@ public class PairingCodeTests
         Assert.NotEmpty(TestVectors.PairingCodes);
         Assert.All(TestVectors.PairingCodes, item => Assert.Equal(
             item.Code,
-            PairingCode.Derive(TestVectors.PublicKey, TestVectors.PcId, new Nonce(item.Nonce, new FakeTimeProvider()))));
+            PairingCode.Derive(
+                TestVectors.PublicKey,
+                TestVectors.LockPublicKey,
+                TestVectors.PcId,
+                new Nonce(item.Nonce, new FakeTimeProvider()))));
     }
 }

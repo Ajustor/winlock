@@ -8,9 +8,14 @@ using WinLock.Infrastructure.Cryptography;
 namespace WinLock.Infrastructure.Storage;
 
 /// <summary>
-/// Stores the PC identifier and the paired phone in a JSON file. A file that cannot be understood is
-/// an error: replacing it would silently drop the pairing.
+/// Stores the PC identifier, the paired phone and the settings in a JSON file. A file that cannot be
+/// understood is an error: replacing it would silently drop the pairing.
 /// </summary>
+/// <remarks>
+/// The fields added since the version 1 are optional, and written only when they say something: a version
+/// 1 file loads as it is, and stays readable by the version 1 until one of them is needed. From then on,
+/// the version 1 reports the file as unreadable, without changing it.
+/// </remarks>
 public sealed class JsonPairingStore : IPairingStore
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.General)
@@ -19,7 +24,7 @@ public sealed class JsonPairingStore : IPairingStore
         AllowDuplicateProperties = false,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        // SavePhone would drop the fields it does not know.
+        // Saving would drop the fields it does not know.
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true,
     };
@@ -47,16 +52,19 @@ public sealed class JsonPairingStore : IPairingStore
     public void SavePhone(PairedPhone phone)
     {
         ArgumentNullException.ThrowIfNull(phone);
-        lock (_lock)
-        {
-            Guard(() =>
-            {
-                var state = LoadOrCreate() with { Phone = phone };
-                Write(state, overwrite: true);
-                return state;
-            });
-        }
+        Update(state => state with { Phone = phone });
     }
+
+    public void SaveAddress(ReadOnlyMemory<byte> keyId, BluetoothAddress address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        Update(state => state.Phone is { Address: null } phone && phone.Owns(keyId.Span)
+            ? state with { Phone = phone.WithAddress(address) }
+            : state);
+    }
+
+    public void SaveLocksWhenPhoneLeaves(bool isEnabled) =>
+        Update(state => state with { LocksWhenPhoneLeaves = isEnabled });
 
     /// <summary>
     /// Sets the current file aside and starts over with a new <see cref="PcId"/> and no phone. For a
@@ -78,6 +86,25 @@ public sealed class JsonPairingStore : IPairingStore
                 }
 
                 return LoadOrCreate();
+            });
+        }
+    }
+
+    /// <summary>Starts from the file, so that no change can undo another one.</summary>
+    private void Update(Func<PairingState, PairingState> change)
+    {
+        lock (_lock)
+        {
+            Guard(() =>
+            {
+                var state = LoadOrCreate();
+                var changed = change(state);
+                if (changed != state)
+                {
+                    Write(changed, overwrite: true);
+                }
+
+                return changed;
             });
         }
     }
@@ -134,16 +161,24 @@ public sealed class JsonPairingStore : IPairingStore
         PairedPhone? phone = null;
         if (file.Phone is { } stored)
         {
-            if (!P256PublicKey.TryImport(stored.PublicKey, out var key)
-                || !PairedPhone.TryCreate(stored.PublicKey, stored.Name, out phone))
+            BluetoothAddress? address = null;
+            if (!IsKey(stored.PublicKey)
+                || (stored.LockPublicKey is not null && !IsKey(stored.LockPublicKey))
+                || (stored.BluetoothAddress is not null && !BluetoothAddress.TryParse(stored.BluetoothAddress, out address))
+                || !PairedPhone.TryCreate(stored.PublicKey, stored.Name, out phone, stored.LockPublicKey, address))
             {
                 throw new JsonException("'phone' is invalid.");
             }
-
-            key.Dispose();
         }
 
-        return new PairingState(new PcId(file.PcId), phone);
+        return new PairingState(new PcId(file.PcId), phone, file.LockWhenPhoneLeaves ?? true);
+    }
+
+    private static bool IsKey(byte[] spki)
+    {
+        var isKey = P256PublicKey.TryImport(spki, out var key);
+        key?.Dispose();
+        return isKey;
     }
 
     /// <summary>
@@ -152,8 +187,15 @@ public sealed class JsonPairingStore : IPairingStore
     /// </summary>
     private void Write(PairingState state, bool overwrite)
     {
-        var phone = state.Phone is null ? null : new PhoneEntry(state.Phone.Name, state.Phone.PublicKey.ToArray());
-        var json = JsonSerializer.SerializeToUtf8Bytes(new ConfigFile(state.PcId.Bytes.ToArray(), phone), Options);
+        var phone = state.Phone is null
+            ? null
+            : new PhoneEntry(
+                state.Phone.Name,
+                state.Phone.PublicKey.ToArray(),
+                state.Phone.CanLock ? state.Phone.LockPublicKey.ToArray() : null,
+                state.Phone.Address?.ToHex());
+        var file = new ConfigFile(state.PcId.Bytes.ToArray(), phone, state.LocksWhenPhoneLeaves ? null : false);
+        var json = JsonSerializer.SerializeToUtf8Bytes(file, Options);
 
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temporaryPath = _path + ".tmp";
@@ -166,7 +208,17 @@ public sealed class JsonPairingStore : IPairingStore
         File.Move(temporaryPath, _path, overwrite);
     }
 
-    private sealed record ConfigFile(byte[] PcId, PhoneEntry? Phone);
+    /// <param name="PcId">16 bytes.</param>
+    /// <param name="Phone">Written even if null: the version 1 requires it.</param>
+    /// <param name="LockWhenPhoneLeaves">Absent means true.</param>
+    private sealed record ConfigFile(
+        byte[] PcId,
+        PhoneEntry? Phone,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LockWhenPhoneLeaves = null);
 
-    private sealed record PhoneEntry(string Name, byte[] PublicKey);
+    private sealed record PhoneEntry(
+        string Name,
+        byte[] PublicKey,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? LockPublicKey = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? BluetoothAddress = null);
 }

@@ -15,7 +15,7 @@ public sealed class ServeUnlockTests : ServePhoneFixture
         var served = Server.ServeAsync(phone.PcSide);
         var hello = await phone.ReceiveHelloAsync();
 
-        Assert.Equal(1, (int)hello["version"]!);
+        Assert.Equal(2, (int)hello["version"]!);
         Assert.Equal("PC-DE-TEST", (string)hello["pcName"]!);
         Assert.Equal(TestVectors.PcIdBytes, Convert.FromBase64String((string)hello["pcId"]!));
         Assert.Equal("unlocked", (string)hello["state"]!);

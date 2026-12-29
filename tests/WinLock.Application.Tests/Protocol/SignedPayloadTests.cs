@@ -15,5 +15,10 @@ public class SignedPayloadTests
 
     [Fact]
     public void PairPayloadMatchesTheVector() =>
-        Assert.Equal(TestVectors.PairPayload, SignedPayload.ForPairing(TestVectors.PcId, _nonce));
+        Assert.Equal(
+            TestVectors.PairPayload, SignedPayload.ForPairing(TestVectors.LockPublicKey, TestVectors.PcId, _nonce));
+
+    [Fact]
+    public void LockPayloadMatchesTheVector() =>
+        Assert.Equal(TestVectors.LockPayload, SignedPayload.ForLock(TestVectors.PcId, _nonce));
 }

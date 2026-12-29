@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using WinLock.Application.Ports;
 using WinLock.Domain;
 using WinLock.Infrastructure.Storage;
@@ -10,6 +11,17 @@ namespace WinLock.Infrastructure.Tests.Storage;
 
 public sealed class JsonPairingStoreTests : IDisposable
 {
+    /// <summary>Written by the version before the lock key, from an empty folder.</summary>
+    private const string Version1File = """
+        {
+          "pcId": "9qqoGwgRwjTzamzyEKhPog==",
+          "phone": {
+            "name": "T\u00E9l\u00E9phone de test",
+            "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9icBug4jUG9ptuHMl1YcgYZL7LjzdPvZ5a513ezn4t1OwKyxFr9CQnvYQbZV3lm+c+7ycpuGY6bpznFqJIc8JQ=="
+          }
+        }
+        """;
+
     private readonly TemporaryDirectory _directory = new();
     private readonly string _path;
 
@@ -60,6 +72,125 @@ public sealed class JsonPairingStoreTests : IDisposable
     }
 
     [Fact]
+    public void AVersion1FileKeepsItsPairingAndGetsTheDefaultSetting()
+    {
+        WriteFile(Version1File);
+
+        var state = new JsonPairingStore(_path).Load();
+
+        Assert.Equal(Convert.FromBase64String("9qqoGwgRwjTzamzyEKhPog=="), state.PcId.Bytes);
+        Assert.Equal(TestVectors.KeyId, state.Phone!.KeyId);
+        Assert.Equal(TestVectors.PhoneName, state.Phone.Name);
+        Assert.False(state.Phone.CanLock);
+        Assert.Null(state.Phone.Address);
+        Assert.True(state.LocksWhenPhoneLeaves);
+        Assert.Equal(Version1File, File.ReadAllText(_path));
+    }
+
+    [Fact]
+    public void AVersion1FileStaysReadableByTheVersion1UntilANewFieldIsNeeded()
+    {
+        WriteFile(Version1File);
+        var store = new JsonPairingStore(_path);
+
+        store.SaveLocksWhenPhoneLeaves(false);
+        Assert.Contains("lockWhenPhoneLeaves", File.ReadAllText(_path), StringComparison.Ordinal);
+        store.SaveLocksWhenPhoneLeaves(true);
+
+        Assert.Equal(Version1File.ReplaceLineEndings(), File.ReadAllText(_path).ReplaceLineEndings());
+    }
+
+    [Fact]
+    public void AVersion1FileWithoutAPhoneIsStillWrittenAsSuch()
+    {
+        _ = new JsonPairingStore(_path).Load();
+
+        var names = JsonNode.Parse(File.ReadAllText(_path))!.AsObject().Select(field => field.Key);
+
+        Assert.Equal(["pcId", "phone"], names);
+    }
+
+    [Fact]
+    public void AVersion1PhoneLearnsItsAddressAndKeepsTheRest()
+    {
+        WriteFile(Version1File);
+
+        new JsonPairingStore(_path).SaveAddress(TestVectors.KeyId, TestVectors.Address);
+
+        var phone = new JsonPairingStore(_path).Load().Phone!;
+        Assert.Equal(TestVectors.Address, phone.Address);
+        Assert.Equal(TestVectors.KeyId, phone.KeyId);
+        Assert.Equal(TestVectors.PhoneName, phone.Name);
+        Assert.False(phone.CanLock);
+    }
+
+    [Fact]
+    public void EveryFieldIsReloaded()
+    {
+        var store = new JsonPairingStore(_path);
+        store.SavePhone(TestVectors.Phone.WithAddress(TestVectors.Address));
+        store.SaveLocksWhenPhoneLeaves(false);
+
+        var state = new JsonPairingStore(_path).Load();
+
+        Assert.Equal(TestVectors.LockPublicKey, state.Phone!.LockPublicKey);
+        Assert.Equal(TestVectors.Address, state.Phone.Address);
+        Assert.False(state.LocksWhenPhoneLeaves);
+    }
+
+    [Fact]
+    public void TheAddressIsKeptOnlyForThePhoneThatProvedItsKeyAndOnlyOnce()
+    {
+        var store = new JsonPairingStore(_path);
+        store.SaveAddress(TestVectors.KeyId, TestVectors.Address);
+        Assert.Null(store.Load().Phone);
+
+        store.SavePhone(TestVectors.Phone);
+        store.SaveAddress(new byte[32], TestVectors.Address);
+        store.SaveAddress(ReadOnlyMemory<byte>.Empty, TestVectors.Address);
+        Assert.Null(store.Load().Phone!.Address);
+
+        store.SaveAddress(TestVectors.LockKeyId, TestVectors.Address);
+        store.SaveAddress(TestVectors.KeyId, new BluetoothAddress(9));
+        Assert.Equal(TestVectors.Address, store.Load().Phone!.Address);
+    }
+
+    [Fact]
+    public void ANewPairingForgetsTheLockKeyAndTheAddressOfThePreviousOneButKeepsTheSetting()
+    {
+        var store = new JsonPairingStore(_path);
+        store.SavePhone(TestVectors.Phone.WithAddress(TestVectors.Address));
+        store.SaveLocksWhenPhoneLeaves(false);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        Assert.True(PairedPhone.TryCreate(key.ExportSubjectPublicKeyInfo(), "Other", out var other));
+
+        store.SavePhone(other);
+
+        var state = store.Load();
+        Assert.False(state.Phone!.CanLock);
+        Assert.Null(state.Phone.Address);
+        Assert.False(state.LocksWhenPhoneLeaves);
+    }
+
+    [Fact]
+    public void ConcurrentChangesDoNotUndoEachOther()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            var store = new JsonPairingStore(Path.Combine(_directory.Path, $"{i}", "config.json"));
+            Parallel.Invoke(
+                () => store.SaveLocksWhenPhoneLeaves(false),
+                () => store.SavePhone(TestVectors.Phone.WithAddress(TestVectors.Address)),
+                () => store.SaveAddress(TestVectors.KeyId, TestVectors.Address));
+
+            var state = store.Load();
+            Assert.False(state.LocksWhenPhoneLeaves);
+            Assert.Equal(TestVectors.Address, state.Phone!.Address);
+            Assert.True(state.Phone.CanLock);
+        }
+    }
+
+    [Fact]
     public void NewPhoneReplacesThePreviousOne()
     {
         var store = new JsonPairingStore(_path);
@@ -101,6 +232,10 @@ public sealed class JsonPairingStoreTests : IDisposable
     [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"Pixel"}}""")]
     [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"Pixel","publicKey":"AAAA"}}""")]
     [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"","publicKey":"{key}"}}""")]
+    [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"a","publicKey":"{key}","lockPublicKey":"AAAA"}}""")]
+    [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"a","publicKey":"{key}","lockPublicKey":"{key}"}}""")]
+    [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":{"name":"a","publicKey":"{key}","bluetoothAddress":"12"}}""")]
+    [InlineData("""{"pcId":"AAAAAAAAAAAAAAAAAAAAAA==","phone":null,"lockWhenPhoneLeaves":"no"}""")]
     public void CorruptFileIsReportedAndLeftUntouched(string content)
     {
         content = content.Replace("{key}", Convert.ToBase64String(TestVectors.PublicKey), StringComparison.Ordinal);
@@ -218,6 +353,12 @@ public sealed class JsonPairingStoreTests : IDisposable
 
         Assert.Contains("\"pcId\"", text, StringComparison.Ordinal);
         Assert.Contains($"\"publicKey\": \"{Convert.ToBase64String(TestVectors.PublicKey)}\"", text, StringComparison.Ordinal);
+    }
+
+    private void WriteFile(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        File.WriteAllText(_path, content);
     }
 
     private void AssertNoTemporaryFile() =>

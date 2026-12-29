@@ -7,6 +7,8 @@ internal static class Dialogs
 {
     public const string PairMenuEntry = "Associer un téléphone";
 
+    public const string PresenceMenuEntry = "Verrouiller si le téléphone s'éloigne";
+
     private const string Title = "WinLock";
 
     public static string TrayTooltip(bool isPhonePaired) =>
@@ -35,6 +37,11 @@ internal static class Dialogs
         + "Sans lui, « Verrouiller » passe directement au verrou Windows : il faudra saisir votre PIN. "
         + "WinLock réessaie automatiquement.\n\n"
         + $"Détails dans le journal :\n{FileLog.DefaultDirectory}",
+        MessageBoxIcon.Warning);
+
+    public static void ShowSettingNotSaved() => Show(
+        "Le réglage n'a pas pu être enregistré. Rien n'a été modifié.\n\n"
+        + "Réessayez. Si l'erreur persiste, quittez WinLock puis relancez-le.",
         MessageBoxIcon.Warning);
 
     /// <summary>Locking without a phone is allowed: only the Windows PIN will unlock.</summary>

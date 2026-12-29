@@ -10,4 +10,11 @@ public interface ISignatureVerifier
     /// <param name="payload">Signed bytes, not hashed.</param>
     /// <param name="signature">DER.</param>
     bool Verify(ReadOnlySpan<byte> publicKey, ReadOnlySpan<byte> payload, ReadOnlySpan<byte> signature);
+
+    /// <summary>
+    /// Whether <see cref="Verify"/> could accept a signature by this key. To ask before storing a key that
+    /// has signed nothing yet. Never throws.
+    /// </summary>
+    /// <param name="publicKey">SPKI DER, untrusted.</param>
+    bool IsUsable(ReadOnlySpan<byte> publicKey);
 }

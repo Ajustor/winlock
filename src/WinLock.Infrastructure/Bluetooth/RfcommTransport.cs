@@ -34,7 +34,7 @@ public sealed class RfcommTransport : IPhoneTransport, IDisposable
     private readonly Channel<bool> _changes = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 
-    private Func<Stream, Task>? _serve;
+    private Func<PhoneLink, Task>? _serve;
     private Task _running = Task.CompletedTask;
     private volatile PhoneTransportState _state = PhoneTransportState.Unavailable;
     private string? _lastFailure;
@@ -59,7 +59,7 @@ public sealed class RfcommTransport : IPhoneTransport, IDisposable
 
     public PhoneTransportState State => _state;
 
-    public void Start(Func<Stream, Task> serve)
+    public void Start(Func<PhoneLink, Task> serve)
     {
         ArgumentNullException.ThrowIfNull(serve);
         if (Interlocked.CompareExchange(ref _serve, serve, null) is not null)
@@ -225,7 +225,7 @@ public sealed class RfcommTransport : IPhoneTransport, IDisposable
         return await call(stop.Token).WaitAsync(stop.Token).ConfigureAwait(false);
     }
 
-    private void Accept(Stream stream) => _ = _serve!(stream);
+    private void Accept(PhoneLink link) => _ = _serve!(link);
 
     private void SetState(PhoneTransportState state)
     {

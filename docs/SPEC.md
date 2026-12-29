@@ -39,7 +39,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 | `src/WinLock.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
 
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
-- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `IPairingPrompt`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`, `IEventLog`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
+- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `IPhonePresence`, `IPairingPrompt`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`, `IEventLog`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
 - `ILockScreen` et `IPairingPrompt` sont implémentés dans `App` ; les autres dans `Infrastructure`.
 - Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Infrastructure.Tests` (cryptographie et stockage réels), `tests/WinLock.Architecture.Tests` (sens des dépendances).
 - `spike/` : prototype jetable de la validation, hors architecture, supprimé ensuite.
@@ -100,7 +100,7 @@ Précisions :
 ## Sécurité du déverrouillage
 
 - Le téléphone crée une clef ECDSA P-256 dans l'Android Keystore : authentification biométrique forte exigée à chaque usage, clef invalidée si une nouvelle empreinte est enregistrée.
-- Le PC ne stocke que la clef publique, dans `%LOCALAPPDATA%\WinLock\config.json`.
+- Le PC ne stocke que les clefs publiques et l'identifiant Bluetooth du téléphone, dans `%LOCALAPPDATA%\WinLock\config.json`. Un fichier de la version 1 est lu tel quel. Revenir à la version 1 après une nouvelle association ou après avoir appris l'identifiant : elle annonce une configuration illisible, sans la modifier ; répondre Non puis réinstaller la version 2 conserve l'association.
 - À chaque connexion, le PC envoie un nonce aléatoire de 32 octets, valable 30 s et une seule fois.
 - Le téléphone signe `"WinLock-unlock-v1" || pcId (16 octets) || nonce`.
 - Une seconde clef ECDSA P-256 du Keystore, sans biométrie, ne sert qu'à verrouiller : le téléphone signe `"WinLock-lock-v1" || pcId || nonce`. Elle n'est jamais acceptée pour déverrouiller ni pour associer. Qui tient le téléphone déverrouillé peut donc verrouiller le PC, pas l'ouvrir.
@@ -131,7 +131,7 @@ Précisions :
 - `state` : `unlocked`, `locked` ou `windowsLocked`. `phoneName` : 1 à 64 unités UTF-16, pas uniquement des espaces, sans caractère de contrôle.
 - **Une tentative par connexion** : le premier `unlock`, `lock` ou `pair` consomme le nonce, même s'il est refusé. Le PC répond `result` puis ferme ; pour réessayer, le téléphone se reconnecte. Un nonce est expiré dès 30 s révolues.
 - **Délais du PC** : `hello` puis `result` partent en 5 s au plus, sinon la connexion est coupée. Un téléphone peut lire `hello` et partir. Sans demande complète à l'expiration du nonce, le PC coupe sans répondre. Après `result`, il laisse 2 s au téléphone pour fermer en premier, afin que la réponse ne soit pas perdue. Après sa demande, le téléphone n'envoie plus rien : tout octet reçu vaut une coupure.
-- **`lock`** : accepté dans tous les états. Le PC répond `ok` une fois la session protégée : par WinLock, ou par Windows en cas d'anomalie ou s'il était déjà verrouillé. `internalError` si elle est restée ouverte. Aucun avertissement n'est affiché sur le PC. Il n'est ni compté dans les échecs ni refusé pendant les 60 s. Sans clef de verrouillage enregistrée : `unknownKey`. `lockPublicKey` identique à `publicKey` : `invalidSignature`.
+- **`lock`** : accepté dans tous les états. Le PC répond `ok` une fois la session protégée : par WinLock, ou par Windows en cas d'anomalie ou s'il était déjà verrouillé. `internalError` si elle est restée ouverte, ou si Windows ne confirme pas son verrou en 5 s. Aucun avertissement n'est affiché sur le PC. Il n'est ni compté dans les échecs ni refusé pendant les 60 s. Sans clef de verrouillage enregistrée : `unknownKey`. `lockPublicKey` identique à `publicKey` ou invalide, ou clef déjà associée pour l'autre usage : `invalidSignature`, compté comme un échec.
 - **Coupure** : une demande `unlock` ou `lock` reçue en entier est traitée même si le téléphone est déjà parti. Une demande `pair` est abandonnée.
 - **Connexions simultanées** : 4 au plus. Une nouvelle connexion prend la place de la plus ancienne qui n'a pas encore prouvé sa clef ; un client silencieux ne bloque donc personne. Une demande signée en cours de traitement n'est jamais coupée.
 - **Trame illisible** : le PC répond `malformedMessage` si le téléphone écoute encore, puis coupe. Si la configuration est illisible avant `hello`, il coupe sans rien envoyer.
@@ -173,7 +173,8 @@ Si le PC perd le téléphone pendant que la session est ouverte, il se verrouill
 - **Mesure** : le PC interroge le téléphone (requête SDP sans cache), sans que l'app Android tourne. Essai du 29/12/2026 : 6 réponses sur 6, en 1,4 à 5,6 s. Une connexion du téléphone authentifiée par une signature vaut une réponse.
 - **Rythme** : une mesure toutes les 10 s en `Unlocked` seulement. Verrouillage après 3 mesures manquées de suite et au moins 20 s depuis la dernière réponse.
 - **Armement** : seulement après une première réponse depuis l'ouverture de la session. Ouvrir avec le PIN sans le téléphone ne reverrouille donc pas.
-- **Sans conclusion** : Bluetooth du PC éteint, absent ou en erreur, réveil du PC. La surveillance attend une nouvelle réponse avant de se réarmer.
+- **Sans conclusion** : Bluetooth du PC éteint, absent ou en erreur, réveil du PC, téléphone retiré des appareils appairés, configuration illisible. La surveillance attend une nouvelle réponse avant de se réarmer. Une erreur que Windows n'explique pas (`OtherError`), un succès sans service ni liaison, ou l'absence de réponse en 10 s, compte comme une mesure manquée si le Bluetooth du PC est allumé avant et après.
+- **Connexion en cours** : pas de mesure ni de verrouillage automatique tant qu'un téléphone est connecté.
 - **Réglage** : « Verrouiller si le téléphone s'éloigne » dans le tray, activé par défaut, disponible quand un téléphone est associé et déjà reconnu.
 - **Adresse** : l'identifiant Bluetooth est retenu à la première signature valide du téléphone (`pair`, `unlock` ou `lock`), jamais écrit dans les journaux.
 - **Limites** : la portée est celle du Bluetooth, murs compris ; le verrouillage arrive environ 30 à 45 s après la perte. Éteindre le téléphone ou son Bluetooth verrouille le PC. Une adresse Bluetooth peut être imitée : cela empêche ce verrouillage automatique, sans jamais déverrouiller.

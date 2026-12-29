@@ -10,7 +10,8 @@ namespace WinLock.Application.Tests.Pairing;
 public class PairPhoneUseCaseTests
 {
     private static readonly PairMessage Valid =
-        new(TestVectors.PublicKey, TestVectors.PhoneName, TestVectors.PairSignature);
+        new(
+            TestVectors.PublicKey, TestVectors.LockPublicKey, TestVectors.PhoneName, TestVectors.PairSignature);
 
     private readonly FakeTimeProvider _time = new();
     private readonly FakePairingStore _store = new();
@@ -47,6 +48,8 @@ public class PairPhoneUseCaseTests
         Assert.Equal($"{TestVectors.PairingCode} {TestVectors.PhoneName}", shown);
         Assert.Equal(TestVectors.KeyId, _store.Phone!.KeyId);
         Assert.Equal(TestVectors.PhoneName, _store.Phone.Name);
+        Assert.Equal(TestVectors.LockKeyId, _store.Phone.LockKeyId);
+        Assert.Equal(TestVectors.Address, _store.Phone.Address);
         Assert.False(_window.IsOpen);
     }
 
@@ -84,12 +87,50 @@ public class PairPhoneUseCaseTests
     }
 
     [Fact]
+    public async Task OneKeyForBothUsesIsRefused()
+    {
+        await AssertRefusedWithoutAsking(
+            PairingOutcome.InvalidSignature, Valid with { LockPublicKey = TestVectors.PublicKey });
+        Assert.True(_window.IsOpen);
+        Assert.Equal(0, _verifier.Calls);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task AnUnusableLockKeyIsRefusedBeforeItIsStored(int length) =>
+        await AssertRefusedWithoutAsking(
+            PairingOutcome.InvalidSignature, Valid with { LockPublicKey = new byte[length] });
+
+    [Fact]
+    public async Task ALockKeyThatTheSignatureDoesNotCoverIsRefused()
+    {
+        var other = TestVectors.LockPublicKey;
+        other[^1] ^= 1;
+
+        await AssertRefusedWithoutAsking(PairingOutcome.InvalidSignature, Valid with { LockPublicKey = other });
+    }
+
+    [Fact]
+    public async Task ANewPairingReplacesTheKeysAndTheAddressTogether()
+    {
+        Assert.True(PairedPhone.TryCreate([1], "Ancien", out var old, [2], new BluetoothAddress(3)));
+        _store.Phone = old;
+
+        Assert.Equal(PairingOutcome.Paired, await Execute(Valid, Accept));
+
+        Assert.False(_store.Phone.Owns(old.KeyId));
+        Assert.False(_store.Phone.Owns(old.LockKeyId));
+        Assert.Equal(TestVectors.Address, _store.Phone.Address);
+    }
+
+    [Fact]
     public async Task ExpiredNonceIsRefused()
     {
         var nonce = NewNonce();
         _time.Advance(Nonce.Validity);
 
-        Assert.Equal(PairingOutcome.NonceExpired, await _useCase.ExecuteAsync(Valid, nonce, Accept, Token));
+        Assert.Equal(PairingOutcome.NonceExpired, await _useCase.ExecuteAsync(Valid, nonce, TestVectors.Address, Accept, Token));
         Assert.Null(_store.Phone);
     }
 
@@ -98,10 +139,10 @@ public class PairPhoneUseCaseTests
     {
         var nonce = NewNonce();
         _window.Close();
-        await _useCase.ExecuteAsync(Valid, nonce, Accept, Token);
+        await _useCase.ExecuteAsync(Valid, nonce, TestVectors.Address, Accept, Token);
         _window.Open();
 
-        Assert.Equal(PairingOutcome.NonceUsed, await _useCase.ExecuteAsync(Valid, nonce, Accept, Token));
+        Assert.Equal(PairingOutcome.NonceUsed, await _useCase.ExecuteAsync(Valid, nonce, TestVectors.Address, Accept, Token));
         Assert.Null(_store.Phone);
     }
 
@@ -176,7 +217,7 @@ public class PairPhoneUseCaseTests
     {
         using var connection = CancellationTokenSource.CreateLinkedTokenSource(Token);
         var pairing = _useCase.ExecuteAsync(
-            Valid, NewNonce(), (_, _, _) => new TaskCompletionSource<bool>().Task, connection.Token);
+            Valid, NewNonce(), TestVectors.Address, (_, _, _) => new TaskCompletionSource<bool>().Task, connection.Token);
 
         await connection.CancelAsync();
 
@@ -193,6 +234,7 @@ public class PairPhoneUseCaseTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _useCase.ExecuteAsync(
             Valid,
             NewNonce(),
+            TestVectors.Address,
             (_, _, _) =>
             {
                 connection.Cancel();
@@ -300,7 +342,7 @@ public class PairPhoneUseCaseTests
         Task.FromResult(true);
 
     private Task<PairingOutcome> Execute(PairMessage request, ConfirmPairing confirm) =>
-        _useCase.ExecuteAsync(request, NewNonce(), confirm, Token);
+        _useCase.ExecuteAsync(request, NewNonce(), TestVectors.Address, confirm, Token);
 
     private async Task AssertRefusedWithoutAsking(PairingOutcome expected, PairMessage request)
     {

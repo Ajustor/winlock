@@ -1,6 +1,7 @@
 using WinLock.Application.Connections;
 using WinLock.Application.Locking;
 using WinLock.Application.Pairing;
+using WinLock.Application.Presence;
 using WinLock.Application.Tests.Fakes;
 using WinLock.Application.Unlocking;
 using WinLock.Domain;
@@ -22,6 +23,9 @@ public abstract class ServePhoneFixture : IDisposable
     private protected readonly FailureLimiter Limiter;
     private protected readonly PairingWindow Window;
     private protected readonly LockController Controller;
+    private protected readonly FakePhonePresence Presence = new();
+    private protected readonly FakePhoneTransport Transport = new();
+    private protected readonly PhoneWatcher Watcher;
     private protected readonly ServePhoneUseCase Server;
 
     protected ServePhoneFixture()
@@ -37,11 +41,14 @@ public abstract class ServePhoneFixture : IDisposable
             new FakeGuardianLink(Journal),
             Window,
             Log);
+        Watcher = new PhoneWatcher(Controller, Store, Presence, Transport, Time, Log);
         Server = new ServePhoneUseCase(
             Store,
             new UnlockUseCase(Store, Verifier, Limiter),
+            new PhoneLockUseCase(Store, Verifier),
             new PairPhoneUseCase(Store, Verifier, Limiter, Window),
             Controller,
+            Watcher,
             Prompt,
             "PC-DE-TEST",
             Time,
@@ -50,6 +57,7 @@ public abstract class ServePhoneFixture : IDisposable
 
     public void Dispose()
     {
+        Watcher.Dispose();
         Controller.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -89,10 +97,14 @@ public abstract class ServePhoneFixture : IDisposable
         await served;
     }
 
-    private protected async Task<string> UnlockWithNewConnectionAsync()
+    private protected Task<string> UnlockWithNewConnectionAsync() => RequestAsync(phone => phone.SendUnlockAsync());
+
+    private protected Task<string> LockWithNewConnectionAsync() => RequestAsync(phone => phone.SendLockAsync());
+
+    private protected async Task<string> RequestAsync(Func<FakePhone, Task> send)
     {
         var connection = await ConnectAsync();
-        await connection.Phone.SendUnlockAsync();
+        await send(connection.Phone);
         var reason = await connection.Phone.ReceiveReasonAsync();
         connection.Phone.Leave();
         await AssertEndsAsync(connection);

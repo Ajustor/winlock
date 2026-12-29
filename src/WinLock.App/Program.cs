@@ -7,6 +7,7 @@ using WinLock.Application.Guarding;
 using WinLock.Application.Locking;
 using WinLock.Application.Pairing;
 using WinLock.Application.Ports;
+using WinLock.Application.Presence;
 using WinLock.Application.Unlocking;
 using WinLock.Domain;
 using WinLock.Infrastructure.Bluetooth;
@@ -106,9 +107,12 @@ internal static class Program
 
         using var transport = new RfcommTransport(log);
         using var pairing = new PairingDialog(ui, controller, pairingWindow, store, transport);
-        transport.Start(CreateServer(controller, pairingWindow, pairing, store, log).ServeAsync);
+        using var watcher = new PhoneWatcher(
+            controller, store, new BluetoothPresence(log), transport, TimeProvider.System, log);
+        transport.Start(CreateServer(controller, watcher, pairingWindow, pairing, store, log).ServeAsync);
+        watcher.Start();
 
-        using var tray = new TrayApplication(controller, store, pairing, log);
+        using var tray = new TrayApplication(controller, store, pairing, watcher, log);
 
         // From inside the loop: the user can already lock or quit while the message is displayed.
         context.Post(_ => tray.RegisterShortcut(), null);
@@ -125,7 +129,12 @@ internal static class Program
     }
 
     private static ServePhoneUseCase CreateServer(
-        LockController controller, PairingWindow window, IPairingPrompt prompt, IPairingStore store, IEventLog log)
+        LockController controller,
+        PhoneWatcher watcher,
+        PairingWindow window,
+        IPairingPrompt prompt,
+        IPairingStore store,
+        IEventLog log)
     {
         // Shared: an attacker must not get more attempts by alternating the requests.
         var limiter = new FailureLimiter(TimeProvider.System);
@@ -133,8 +142,10 @@ internal static class Program
         return new ServePhoneUseCase(
             store,
             new UnlockUseCase(store, verifier, limiter),
+            new PhoneLockUseCase(store, verifier),
             new PairPhoneUseCase(store, verifier, limiter, window),
             controller,
+            watcher,
             prompt,
             Environment.MachineName,
             TimeProvider.System,
