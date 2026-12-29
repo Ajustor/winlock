@@ -11,4 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/WinLock.Domain/WinLock.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+    <None Include="../../docs/test-vectors.json" Link="test-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -40,7 +40,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
 - Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
 - `ILockScreen` est implémenté dans `App` ; les autres dans `Infrastructure`.
-- Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Architecture.Tests` (sens des dépendances).
+- Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Infrastructure.Tests` (cryptographie et stockage réels), `tests/WinLock.Architecture.Tests` (sens des dépendances).
 - `spike/` : prototype jetable de la validation, hors architecture, supprimé ensuite.
 - `android/` suit le même découpage par packages : `domain`, `data` (Keystore, RFCOMM), `ui`. Un seul module Gradle.
 
@@ -103,9 +103,41 @@ Messages JSON UTF-8 préfixés par leur longueur (entier 4 octets big-endian, 4 
 
 `keyId` = SHA-256 de la clef publique. Signatures au format DER, SHA-256.
 
+Précisions :
+- **Encadrement** : la longueur est un entier non signé qui compte le JSON seul, de 1 à 4096. Hors de cet intervalle, la connexion est coupée sans lire la suite.
+- **JSON** : un objet par trame. Le champ `type` porte le nom du message (`hello`, `unlock`, `pair`, `result`) ; noms de champs et valeurs en camelCase, casse respectée. Tous les champs sont obligatoires et non nuls, sans doublon. L'ordre des champs et l'échappement sont libres ; un champ inconnu est ignoré.
+- **Base64** : alphabet standard (RFC 4648 §4), avec remplissage, sans retour à la ligne.
+- **Clef publique** : SPKI DER de 91 octets, courbe nommée P-256, point non compressé (ce que renvoie `PublicKey.getEncoded()`). Toute autre forme est refusée. `keyId` et le code d'association portent sur ces 91 octets.
+- **Charge signée** : préfixe en ASCII, sans terminateur ni séparateur, puis les octets bruts.
+- `version` : entier, `1`. `state` : `unlocked`, `locked` ou `windowsLocked`. `phoneName` : 1 à 64 unités UTF-16, pas uniquement des espaces, sans caractère de contrôle.
+- **Une tentative par connexion** : le premier `unlock` ou `pair` consomme le nonce, même s'il est refusé. Le PC répond `result` puis ferme ; pour réessayer, le téléphone se reconnecte. Un nonce est expiré dès 30 s révolues.
+- **Échecs** : seules les signatures invalides comptent, `unlock` et `pair` confondus, toutes connexions confondues. Un déverrouillage ou une association réussis remettent le compteur à zéro. Les tentatives faites pendant les 60 s sont refusées sans prolonger le délai.
+
+`reason` est toujours présent. Le téléphone traite une valeur inconnue comme un refus générique.
+
+| `reason` | Sens |
+|---|---|
+| `none` | Accepté ; seule valeur possible avec `ok` = `true` |
+| `malformedMessage` | Message illisible, incomplet ou inattendu |
+| `nonceExpired` / `nonceUsed` | Nonce périmé / déjà consommé |
+| `tooManyFailures` | Tentatives refusées pendant 60 s |
+| `notPaired` | Aucun téléphone associé au PC |
+| `unknownKey` | `keyId` différent de celui du téléphone associé |
+| `invalidSignature` | Signature ou clef publique invalide |
+| `pairingClosed` | Fenêtre d'association fermée, expirée ou déjà occupée par une autre demande |
+| `pairingRejected` | Refus de l'utilisateur sur le PC |
+| `internalError` | Erreur du PC, par exemple configuration illisible |
+
+`docs/test-vectors.json` fixe des valeurs communes aux deux apps. Les charges signées y sont exactes à l'octet ; les trames servent au décodage.
+
 ### Association
 
 Possible uniquement en `Unlocked`, après l'action « Associer un téléphone » du tray, pendant 2 minutes. Les deux écrans affichent un code à 6 chiffres dérivé de SHA-256(`publicKey || pcId || nonce`) et l'utilisateur confirme sur le PC. Une nouvelle association remplace la précédente ; c'est aussi la procédure après l'ajout d'une empreinte.
+
+- **Code** : les 4 premiers octets du SHA-256, lus comme entier non signé big-endian, modulo 1 000 000, complétés à gauche par des zéros sur 6 chiffres.
+- Le PC vérifie la signature avant d'afficher le code. Le nonce est contrôlé à la réception de `pair` : la confirmation peut dépasser 30 s, mais pas la fin des 2 minutes.
+- Une seule demande de confirmation à la fois. L'acceptation ou le refus de l'utilisateur ferme la fenêtre d'association ; une signature invalide ou une connexion coupée la laisse ouverte.
+- **Limite** : un code à 6 chiffres sans engagement préalable ne protège pas seul contre un intermédiaire actif. La protection vient de l'appairage Bluetooth authentifié par Windows, exigé avant l'association.
 
 ## Interface
 

@@ -13,14 +13,14 @@ Prototype dans `spike/` : écran noir, hooks, détection du bureau sécurisé, a
 Vérification : essais physiques faits avec l'utilisateur, puis essai avec Claude computer use et Chrome visible.
 **Si (c) échoue avec les vrais outils : arrêt et retour vers l'utilisateur** (alternative : agents dans une VM ou une session séparée, vrai Win+L sur l'hôte).
 
-## [ ] 3. Protocole et cryptographie
+## [x] 3. Protocole et cryptographie
 Tier : careful. Dépend de : 1.
 `Domain` : nonce, téléphone associé, limitation des échecs. `Application` : messages, encadrement, cas d'usage de déverrouillage et d'association, ports. `Infrastructure` : vérification ECDSA, stockage de la configuration. Vecteurs de test partagés dans `docs/test-vectors.json` pour l'app Android.
 Vérification : tests unitaires, dont rejeu, expiration, mauvaise clef, message trop long ou tronqué.
 
 ## [ ] 4. Verrou complet
 Tier : careful. Dépend de : 2.
-Machine à états dans `Domain`, cas d'usage dans `Application`, blocage, session et anti-veille dans `Infrastructure`, écran noir, tray et raccourci dans `App`, selon les conclusions de `docs/SPIKE.md`. Suppression de `spike/`.
+Machine à états dans `Domain`, cas d'usage dans `Application`, blocage, session et anti-veille dans `Infrastructure`, écran noir, tray et raccourci dans `App`, selon les conclusions de `docs/SPIKE.md`. Suppression de `spike/`. Fermer `PairingWindow` à tout verrouillage et refuser de l'ouvrir hors `Unlocked`. Lire la configuration au démarrage et afficher clairement une erreur si elle est illisible, avec une action pour repartir de zéro après confirmation.
 Vérification : tests de la machine à états ; critères 1, 2, 5 et 6 avec l'utilisateur.
 
 ## [ ] 5. Gardien
@@ -30,7 +30,7 @@ Vérification : critère 4, en tuant chaque process.
 
 ## [ ] 6. Serveur Bluetooth et association
 Tier : careful. Dépend de : 3, 4.
-Serveur RFCOMM dans `Infrastructure`, dialogue d'association, branchement sur la machine à états. Résiste aux coupures de l'adaptateur et de la connexion.
+Serveur RFCOMM dans `Infrastructure`, dialogue d'association, branchement sur la machine à états. Résiste aux coupures de l'adaptateur et de la connexion. Délai maximal sur chaque lecture, réponse `malformedMessage` aux trames illisibles. N'accepter que des liaisons chiffrées et authentifiées.
 Vérification : tests avec un transport simulé, puis essai réel en tâche 8.
 
 ## [ ] 7. App Android
@@ -44,10 +44,10 @@ Vérification : tous les critères de « Définition de terminé ».
 
 ## [ ] 9. Installation et mode d'emploi
 Tier : medium. Dépend de : 8.
-Publication Release, script d'installation et de désinstallation (tâche planifiée si l'élévation est nécessaire), README court.
+Publication Release, script d'installation et de désinstallation (tâche planifiée si l'élévation est nécessaire), README court. Pas de trimming : le JSON utilise la réflexion.
 Vérification : installation, redémarrage, verrouillage, désinstallation propre.
 
-## [ ] 10. CI : build et tests
+## [x] 10. CI : build et tests
 Tier : light. Dépend de : 1.
 `.github/workflows/ci.yml` sur chaque push vers `master` et chaque pull request : job Windows (`dotnet build`, `dotnet test`). Le job Android s'ajoute avec la tâche 7. Permissions en lecture seule, actions épinglées par SHA.
 Vérification : exécution verte sur GitHub après le push.

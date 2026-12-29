@@ -1,0 +1,81 @@
+{
+  "comment": [
+    "TEST ONLY. The private key below is public: never use it outside automated tests.",
+    "Shared by the .NET and Kotlin tests. Generated with Node.js crypto, independently of both apps. All bytes are standard base64.",
+    "Signed payloads are byte-exact. ECDSA is randomised: verify the signatures, do not compare them with new ones.",
+    "Frames are for decoding: JSON field order and escaping may differ between encoders."
+  ],
+  "testOnlyKey": {
+    "privateKeyPkcs8": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgrNqaHz9T8F2S9KneNI2vVWtqUa2ikwe6rcW3EirROvOhRANCAAT2JwG6DiNQb2m24cyXVhyBhkvsuPN0+9nlrnXd7Ofi3U7ArLEWv0JCe9hBtlXeWb5z7vJym4ZjpunOcWokhzwl",
+    "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9icBug4jUG9ptuHMl1YcgYZL7LjzdPvZ5a513ezn4t1OwKyxFr9CQnvYQbZV3lm+c+7ycpuGY6bpznFqJIc8JQ==",
+    "keyId": "o0wMX06pmlKfKESPaMPom8jER426F2R8A8/aaCarQEQ="
+  },
+  "pcId": "AmmtDXGh9SzLwHyvsmwsCQ==",
+  "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
+  "unlock": {
+    "payload": "V2luTG9jay11bmxvY2stdjECaa0NcaH1LMvAfK+ybCwJixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
+    "signature": "MEUCIB2Pkh9qPLnjIoJCOwM3JoA/E7ArD8B0uUzCvqygKYdlAiEA3aY+5L9uHX56kpbytbs+NnV2/XJYZPVtJMSD+p3mIYI="
+  },
+  "pair": {
+    "payload": "V2luTG9jay1wYWlyLXYxAmmtDXGh9SzLwHyvsmwsCYsaRjj4euHcFXDYxZ5sS3fVDPEQE//Pj+xxwCxt9avf",
+    "signature": "MEYCIQCljyzRppkAOVomvjWC7/v6ts3Mv+Qeu/ciDFtU8RVCWgIhAI8GrcfsSCvLXIy2jRLG0eogS5GnYamr+F3uiT1UdPMs"
+  },
+  "pairingCodes": [
+    {
+      "case": "first hash byte >= 0x80 and leading zero",
+      "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
+      "code": "057441"
+    },
+    {
+      "case": "first hash byte < 0x80, no leading zero",
+      "nonce": "Sk+IWXokEEwLXu0SunCQ3gDdD6QCD5cBKqWaVHJdTiE=",
+      "code": "611613"
+    }
+  ],
+  "messages": {
+    "hello": {
+      "json": {
+        "type": "hello",
+        "version": 1,
+        "pcId": "AmmtDXGh9SzLwHyvsmwsCQ==",
+        "pcName": "PC-DE-TEST",
+        "state": "locked",
+        "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98="
+      },
+      "frame": "AAAAnHsidHlwZSI6ImhlbGxvIiwidmVyc2lvbiI6MSwicGNJZCI6IkFtbXREWEdoOVN6THdIeXZzbXdzQ1E9PSIsInBjTmFtZSI6IlBDLURFLVRFU1QiLCJzdGF0ZSI6ImxvY2tlZCIsIm5vbmNlIjoiaXhwR09QaDY0ZHdWY05qRm5teExkOVVNOFJBVC84K1A3SEhBTEczMXE5OD0ifQ=="
+    },
+    "unlock": {
+      "json": {
+        "type": "unlock",
+        "keyId": "o0wMX06pmlKfKESPaMPom8jER426F2R8A8/aaCarQEQ=",
+        "signature": "MEUCIB2Pkh9qPLnjIoJCOwM3JoA/E7ArD8B0uUzCvqygKYdlAiEA3aY+5L9uHX56kpbytbs+NnV2/XJYZPVtJMSD+p3mIYI="
+      },
+      "frame": "AAAAt3sidHlwZSI6InVubG9jayIsImtleUlkIjoibzB3TVgwNnBtbEtmS0VTUGFNUG9tOGpFUjQyNkYyUjhBOC9hYUNhclFFUT0iLCJzaWduYXR1cmUiOiJNRVVDSUIyUGtoOXFQTG5qSW9KQ093TTNKb0EvRTdBckQ4QjB1VXpDdnF5Z0tZZGxBaUVBM2FZKzVMOXVIWDU2a3BieXRicytOblYyL1hKWVpQVnRKTVNEK3AzbUlZST0ifQ=="
+    },
+    "pair": {
+      "json": {
+        "type": "pair",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9icBug4jUG9ptuHMl1YcgYZL7LjzdPvZ5a513ezn4t1OwKyxFr9CQnvYQbZV3lm+c+7ycpuGY6bpznFqJIc8JQ==",
+        "phoneName": "Téléphone de test",
+        "signature": "MEYCIQCljyzRppkAOVomvjWC7/v6ts3Mv+Qeu/ciDFtU8RVCWgIhAI8GrcfsSCvLXIy2jRLG0eogS5GnYamr+F3uiT1UdPMs"
+      },
+      "frame": "AAABK3sidHlwZSI6InBhaXIiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUU5aWNCdWc0alVHOXB0dUhNbDFZY2dZWkw3TGp6ZFB2WjVhNTEzZXpuNHQxT3dLeXhGcjlDUW52WVFiWlYzbG0rYys3eWNwdUdZNmJwem5GcUpJYzhKUT09IiwicGhvbmVOYW1lIjoiVMOpbMOpcGhvbmUgZGUgdGVzdCIsInNpZ25hdHVyZSI6Ik1FWUNJUUNsanl6UnBwa0FPVm9tdmpXQzcvdjZ0czNNditRZXUvY2lERnRVOFJWQ1dnSWhBSThHcmNmc1NDdkxYSXkyalJMRzBlb2dTNUduWWFtcitGM3VpVDFVZFBNcyJ9"
+    },
+    "resultAccepted": {
+      "json": {
+        "type": "result",
+        "ok": true,
+        "reason": "none"
+      },
+      "frame": "AAAAK3sidHlwZSI6InJlc3VsdCIsIm9rIjp0cnVlLCJyZWFzb24iOiJub25lIn0="
+    },
+    "resultRefused": {
+      "json": {
+        "type": "result",
+        "ok": false,
+        "reason": "invalidSignature"
+      },
+      "frame": "AAAAOHsidHlwZSI6InJlc3VsdCIsIm9rIjpmYWxzZSwicmVhc29uIjoiaW52YWxpZFNpZ25hdHVyZSJ9"
+    }
+  }
+}
