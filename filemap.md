@@ -2,6 +2,7 @@
 
 - `docs/SPEC.md` — comportement, sécurité, protocole, interface ; à lire avant toute tâche
 - `docs/PLAN.md` — tâches, dépendances, statut ; à mettre à jour après chaque acceptation
+- `docs/SPIKE.md` — validation technique : relevé de la machine, essais, décision
 - `docs/test-vectors.json` — clef de test, charges signées, codes et trames, communs aux tests .NET et Kotlin
 - `CLAUDE.md` — commandes et règles non évidentes
 - `.github/workflows/ci.yml` — build et tests à chaque push et pull request
