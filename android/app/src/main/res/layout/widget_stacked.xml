@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text above the buttons. Also the preview of the widget picker, hence the sample name. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/widget_text"
+        style="@style/WidgetText"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:autoSizeMaxTextSize="15sp"
+        android:gravity="center"
+        android:paddingHorizontal="8dp"
+        android:text="@string/widget_sample_name" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/widget_lock"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button_lock"
+            android:text="@string/lock"
+            android:textColor="@color/on_surface" />
+
+        <Button
+            android:id="@+id/widget_unlock"
+            style="@style/WidgetButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button_unlock"
+            android:text="@string/unlock"
+            android:textColor="@color/on_primary" />
+    </LinearLayout>
+</LinearLayout>

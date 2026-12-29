@@ -1,7 +1,7 @@
 package fr.ajustor.winlock.domain
 
 /** The only protocol version this app speaks. */
-const val PROTOCOL_VERSION = 1
+const val PROTOCOL_VERSION = 2
 
 enum class PcState { UNLOCKED, LOCKED, WINDOWS_LOCKED }
 
@@ -19,4 +19,12 @@ sealed interface PhoneMessage
 
 data class UnlockMessage(val keyId: Bytes, val signature: Bytes) : PhoneMessage
 
-data class PairMessage(val publicKey: PhonePublicKey, val phoneName: String, val signature: Bytes) : PhoneMessage
+/** @property keyId the lock key, never the one that unlocks. */
+data class LockMessage(val keyId: Bytes, val signature: Bytes) : PhoneMessage
+
+data class PairMessage(
+    val publicKey: PhonePublicKey,
+    val lockPublicKey: PhonePublicKey,
+    val phoneName: String,
+    val signature: Bytes,
+) : PhoneMessage

@@ -6,10 +6,13 @@ import fr.ajustor.winlock.domain.FakeFingerprint
 import fr.ajustor.winlock.domain.FakeKeys
 import fr.ajustor.winlock.domain.FakeStore
 import fr.ajustor.winlock.domain.FakeTransport
+import fr.ajustor.winlock.domain.LockUseCase
 import fr.ajustor.winlock.domain.PAIRED_PC
+import fr.ajustor.winlock.domain.PAIRED_PC_V1
 import fr.ajustor.winlock.domain.PairUseCase
 import fr.ajustor.winlock.domain.ReadStatusUseCase
 import fr.ajustor.winlock.domain.UnlockUseCase
+import fr.ajustor.winlock.domain.WinLockException
 import fr.ajustor.winlock.domain.helloBody
 import fr.ajustor.winlock.domain.resultBody
 import kotlinx.coroutines.CompletableDeferred
@@ -43,15 +46,15 @@ class MainViewModelTest {
     fun `refresh shows the state of the PC`() {
         val viewModel = viewModel()
         val expectations = listOf(
-            Triple("locked", PcStatus.LOCKED, true),
-            Triple("unlocked", PcStatus.UNLOCKED, false),
-            Triple("windowsLocked", PcStatus.WINDOWS_LOCKED, false),
+            Triple("locked", PcStatus.LOCKED, PcAction.UNLOCK),
+            Triple("unlocked", PcStatus.UNLOCKED, PcAction.LOCK),
+            Triple("windowsLocked", PcStatus.WINDOWS_LOCKED, null),
         )
-        for ((text, status, canUnlock) in expectations) {
+        for ((text, status, onlyAction) in expectations) {
             transport.hello = helloBody(text)
             viewModel.refresh()
             assertEquals(status, viewModel.state.value.status)
-            assertEquals(canUnlock, viewModel.state.value.canUnlock)
+            assertEquals(listOfNotNull(onlyAction), PcAction.entries.filter(viewModel.state.value::accepts))
         }
         assertEquals(0, fingerprint.prompts)
         assertEquals(0, transport.openConnections)
@@ -63,7 +66,9 @@ class MainViewModelTest {
         transport.connectFailure = Failure.PC_UNREACHABLE
         viewModel.refresh()
         assertEquals(PcStatus.OUT_OF_RANGE, viewModel.state.value.status)
-        assertTrue("the PC may come back", viewModel.state.value.canUnlock)
+        assertEquals(PcAction.UNLOCK, viewModel.state.value.mainAction)
+        assertEquals(PcAction.LOCK, viewModel.state.value.secondaryAction)
+        assertTrue("the PC may come back", PcAction.entries.all(viewModel.state.value::accepts))
 
         transport.connectFailure = null
         transport.hello = helloBody(pcId = "AAAAAAAAAAAAAAAAAAAAAA==")
@@ -76,11 +81,12 @@ class MainViewModelTest {
     fun `unlocks once whatever the number of taps`() {
         val viewModel = viewModel()
         fingerprint.gate = CompletableDeferred()
-        viewModel.onUnlock()
+        viewModel.onAction(PcAction.UNLOCK)
         assertEquals(Operation.Unlocking, viewModel.state.value.operation)
-        assertFalse(viewModel.state.value.canUnlock)
+        assertTrue(PcAction.entries.none(viewModel.state.value::accepts))
 
-        viewModel.onUnlock()
+        viewModel.onAction(PcAction.UNLOCK)
+        viewModel.onAction(PcAction.LOCK)
         viewModel.refresh()
         assertEquals(1, fingerprint.prompts)
         assertEquals("no second connection during the prompt", 0, transport.connections)
@@ -96,10 +102,84 @@ class MainViewModelTest {
         val viewModel = viewModel()
         viewModel.refresh()
         fingerprint.failure = Failure.FINGERPRINT_CANCELLED
-        viewModel.onUnlock()
+        viewModel.onAction(PcAction.UNLOCK)
         assertEquals(Notice.Failed(Failure.FINGERPRINT_CANCELLED), viewModel.state.value.notice)
         assertEquals("nothing new about the PC", PcStatus.LOCKED, viewModel.state.value.status)
-        assertTrue(viewModel.state.value.canUnlock)
+        assertTrue(viewModel.state.value.accepts(PcAction.UNLOCK))
+    }
+
+    @Test
+    fun `locks once, without a fingerprint, whatever the number of taps`() {
+        transport.hello = helloBody("unlocked")
+        val answer = CompletableDeferred<ByteArray>()
+        transport.answer = { answer.await() }
+        val viewModel = viewModel()
+        viewModel.refresh()
+
+        viewModel.onAction(PcAction.LOCK)
+        assertEquals(Operation.Locking, viewModel.state.value.operation)
+        viewModel.onAction(PcAction.LOCK)
+        viewModel.refresh()
+        answer.complete(resultBody("none"))
+
+        assertEquals("lock", transport.sent.single()["type"])
+        assertEquals(0, fingerprint.prompts)
+        assertEquals(PcStatus.LOCKED, viewModel.state.value.status)
+        assertEquals(PcAction.UNLOCK, viewModel.state.value.mainAction)
+        assertEquals(Notice.Locked, viewModel.state.value.notice)
+        assertNull(viewModel.state.value.operation)
+    }
+
+    @Test
+    fun `a tap on an action that is no longer displayed does nothing`() {
+        val viewModel = viewModel()
+        for ((state, outdated) in listOf("unlocked" to PcAction.UNLOCK, "locked" to PcAction.LOCK)) {
+            transport.hello = helloBody(state)
+            viewModel.refresh()
+            val connections = transport.connections
+            viewModel.onAction(outdated)
+            assertNull(viewModel.state.value.operation)
+            assertEquals(connections, transport.connections)
+        }
+        assertEquals(0, fingerprint.prompts)
+        assertTrue(transport.sent.isEmpty())
+    }
+
+    @Test
+    fun `locking a PC that is already locked is not an error`() {
+        val viewModel = viewModel()
+        assertEquals("unknown state: locking is offered below", PcAction.LOCK, viewModel.state.value.secondaryAction)
+        viewModel.onAction(PcAction.LOCK)
+        assertEquals(Notice.AlreadyLocked, viewModel.state.value.notice)
+        assertEquals(PcStatus.LOCKED, viewModel.state.value.status)
+        assertTrue(transport.sent.isEmpty())
+    }
+
+    @Test
+    fun `an old pairing unlocks, and asks for a new one to lock`() {
+        store.paired = PAIRED_PC_V1
+        transport.hello = helloBody("unlocked")
+        val viewModel = viewModel()
+        viewModel.refresh()
+        viewModel.onAction(PcAction.LOCK)
+        assertEquals(Notice.Failed(Failure.LOCK_NEEDS_PAIRING, locking = true), viewModel.state.value.notice)
+        assertEquals("nothing new about the PC", PcStatus.UNLOCKED, viewModel.state.value.status)
+
+        transport.hello = helloBody("locked")
+        viewModel.refresh()
+        viewModel.onAction(PcAction.UNLOCK)
+        assertEquals(PcStatus.UNLOCKED, viewModel.state.value.status)
+    }
+
+    @Test
+    fun `a lock without an answer leaves the state unknown`() {
+        transport.hello = helloBody("unlocked")
+        transport.answer = { throw WinLockException(Failure.PC_TIMEOUT) }
+        val viewModel = viewModel()
+        viewModel.refresh()
+        viewModel.onAction(PcAction.LOCK)
+        assertEquals(PcStatus.UNKNOWN, viewModel.state.value.status)
+        assertEquals(Notice.Failed(Failure.LOCK_UNCONFIRMED, locking = true), viewModel.state.value.notice)
     }
 
     @Test
@@ -115,7 +195,7 @@ class MainViewModelTest {
 
         viewModel.onSelect(COMPUTER)
         viewModel.onPair()
-        assertEquals(Operation.Pairing("057441"), viewModel.state.value.operation)
+        assertEquals(Operation.Pairing("419989"), viewModel.state.value.operation)
 
         answer.complete(resultBody("none"))
         val state = viewModel.state.value
@@ -164,6 +244,7 @@ class MainViewModelTest {
         store = store,
         readStatus = ReadStatusUseCase(transport),
         unlock = UnlockUseCase(transport, keys, fingerprint),
+        lock = LockUseCase(transport, keys),
         pair = PairUseCase(transport, keys, fingerprint, store, "Téléphone de test"),
     )
 }

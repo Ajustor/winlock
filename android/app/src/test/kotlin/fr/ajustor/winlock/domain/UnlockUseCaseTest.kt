@@ -20,10 +20,23 @@ class UnlockUseCaseTest {
 
         assertEquals(listOf("fingerprint UNLOCK", "connect", "sign", "send"), journal)
         assertArrayEquals(TestVectors.bytes("unlock", "payload"), keys.signedPayloads.single())
+        assertEquals(listOf("old-key"), keys.preparedAliases)
         val message = transport.sent.single()
         assertEquals("unlock", message["type"])
         assertEquals(Base64.getEncoder().encodeToString(TestVectors.keyId.toByteArray()), message["keyId"])
         assertEquals(0, transport.openConnections)
+    }
+
+    @Test
+    fun `a pairing made before the lock key still unlocks`() = runTest {
+        assertEquals(PcState.UNLOCKED, unlock.execute(PAIRED_PC_V1))
+        assertEquals("unlock", transport.sent.single()["type"])
+    }
+
+    @Test
+    fun `tells when the fingerprint is accepted`() = runTest {
+        unlock.execute(PAIRED_PC) { journal += "authorized" }
+        assertEquals(listOf("fingerprint UNLOCK", "authorized", "connect"), journal.take(3))
     }
 
     @Test
@@ -35,7 +48,7 @@ class UnlockUseCaseTest {
 
     @Test
     fun `never signs for another version`() = runTest {
-        transport.hello = helloBody(version = 2)
+        transport.hello = helloBody(version = 1)
         assertFails(Failure.UNSUPPORTED_VERSION)
         assertNothingSigned()
     }
@@ -90,6 +103,9 @@ class UnlockUseCaseTest {
 
         transport.answer = { resultBody("unknownKey") }
         assertFails(Failure.REFUSED_UNKNOWN_KEY)
+        transport.sent.clear()
+        transport.answer = { resultBody("notLocked") }
+        assertFails(Failure.REFUSED_NOT_LOCKED)
         transport.sent.clear()
         transport.answer = { helloBody() }
         assertFails(Failure.UNREADABLE_ANSWER)

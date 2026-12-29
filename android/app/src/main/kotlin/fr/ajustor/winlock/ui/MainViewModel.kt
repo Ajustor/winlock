@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.ajustor.winlock.domain.BondedDevice
 import fr.ajustor.winlock.domain.Failure
+import fr.ajustor.winlock.domain.LockUseCase
 import fr.ajustor.winlock.domain.PairUseCase
+import fr.ajustor.winlock.domain.PairedPc
 import fr.ajustor.winlock.domain.PairedPcStore
 import fr.ajustor.winlock.domain.PcState
 import fr.ajustor.winlock.domain.PcTransport
@@ -24,6 +26,7 @@ class MainViewModel(
     private val store: PairedPcStore,
     private val readStatus: ReadStatusUseCase,
     private val unlock: UnlockUseCase,
+    private val lock: LockUseCase,
     private val pair: PairUseCase,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(UiState(pcName = store.load()?.name))
@@ -44,9 +47,29 @@ class MainViewModel(
         }
     }
 
-    fun onUnlock() {
+    /** @param action the one that was displayed when the user tapped. */
+    fun onAction(action: PcAction) {
         val pc = store.load()
-        if (pc == null || !state.value.canUnlock) return
+        if (pc == null || !state.value.accepts(action)) return
+        when (action) {
+            PcAction.LOCK -> lock(pc)
+            PcAction.UNLOCK -> unlock(pc)
+        }
+    }
+
+    private fun lock(pc: PairedPc) {
+        launchOperation(Operation.Locking) {
+            try {
+                val outcome = lock.execute(pc)
+                val notice = if (outcome.alreadyLocked) Notice.AlreadyLocked else Notice.Locked
+                mutableState.update { it.copy(status = outcome.state.toStatus(), notice = notice) }
+            } catch (exception: WinLockException) {
+                showStatusFailure(exception.failure, locking = true)
+            }
+        }
+    }
+
+    private fun unlock(pc: PairedPc) {
         launchOperation(Operation.Unlocking) {
             try {
                 val pcState = unlock.execute(pc)
@@ -141,12 +164,15 @@ class MainViewModel(
         }
     }
 
-    private fun showStatusFailure(failure: Failure) {
-        val status = if (failure == Failure.PC_UNREACHABLE) PcStatus.OUT_OF_RANGE else PcStatus.UNKNOWN
+    private fun showStatusFailure(failure: Failure, locking: Boolean = false) {
         mutableState.update {
-            // A cancelled fingerprint says nothing about the PC.
-            val newStatus = if (failure == Failure.FINGERPRINT_CANCELLED) it.status else status
-            it.copy(status = newStatus, notice = Notice.Failed(failure))
+            val status = when (failure) {
+                Failure.PC_UNREACHABLE -> PcStatus.OUT_OF_RANGE
+                // These say nothing about the PC.
+                Failure.FINGERPRINT_CANCELLED, Failure.LOCK_NEEDS_PAIRING, Failure.PHONE_BUSY -> it.status
+                else -> PcStatus.UNKNOWN
+            }
+            it.copy(status = status, notice = Notice.Failed(failure, locking))
         }
     }
 

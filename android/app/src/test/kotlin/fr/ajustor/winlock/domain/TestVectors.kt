@@ -10,6 +10,9 @@ object TestVectors {
     val privateKeyPkcs8 = bytes("testOnlyKey", "privateKeyPkcs8")
     val publicKey = PhonePublicKey(Bytes.of(bytes("testOnlyKey", "publicKeySpki")))
     val keyId = Bytes.of(bytes("testOnlyKey", "keyId"))
+    val lockPrivateKeyPkcs8 = bytes("testOnlyLockKey", "privateKeyPkcs8")
+    val lockPublicKey = PhonePublicKey(Bytes.of(bytes("testOnlyLockKey", "publicKeySpki")))
+    val lockKeyId = Bytes.of(bytes("testOnlyLockKey", "keyId"))
     val pcId = PcId(Bytes.of(bytes("pcId")))
     val nonce = Nonce(Bytes.of(bytes("nonce")))
 

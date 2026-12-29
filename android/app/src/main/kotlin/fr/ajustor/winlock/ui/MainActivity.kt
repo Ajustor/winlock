@@ -44,6 +44,8 @@ class MainActivity : FragmentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         app.fingerprintPrompt.attach(this)
+        // A force-stop cancels the PendingIntents of the widgets. Opening the app gives them new ones.
+        app.widgets.refresh()
         setContent {
             WinLockTheme { WinLockApp(viewModel) }
         }
@@ -82,7 +84,7 @@ private fun WinLockApp(viewModel: MainViewModel) {
     WinLockScreen(
         state = state,
         actions = ScreenActions(
-            unlock = { if (state.permissionMissing) requestPermission() else viewModel.onUnlock() },
+            act = { action -> if (state.permissionMissing) requestPermission() else viewModel.onAction(action) },
             refresh = viewModel::refresh,
             chooseAnotherPc = viewModel::onChooseAnotherPc,
             select = viewModel::onSelect,
