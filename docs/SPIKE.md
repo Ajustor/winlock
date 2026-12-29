@@ -198,7 +198,7 @@ Ouvrir un Bloc-notes ordinaire et une fenêtre Chrome. Donner la consigne à Cla
 
 - **Si 120 s ne suffisent pas** : couper la consigne en deux essais.
 - **En cas d'échec** : relever le message exact. Première piste : l'outil demande à Windows quelle fenêtre est sous le pointeur ou au premier plan, et pourrait prendre l'écran noir pour une app non autorisée. Refaire la même consigne sans le prototype, pour écarter un problème propre à l'outil. Chrome piloté par une extension ou par DevTools n'utilise pas forcément les entrées Windows : noter l'outil employé.
-- **Résultat** :
+- **Résultat** : **partiel**, 29/12/2026, prototype non élevé. Un process externe (PowerShell, `SendInput`) a, sous l'écran noir : capturé le bureau et une fenêtre Chrome sans zone noire ; cliqué et tapé dans le Bloc-notes (fichier enregistré relu : « essai winlock ») ; cliqué un bouton dans un Chrome visible. Même essai : 35 appuis clavier physiques bloqués. **Restent à faire** : Claude Desktop computer use lui-même, et le même essai avec le prototype élevé.
 
 ## 5. Non couvert par ces essais
 
