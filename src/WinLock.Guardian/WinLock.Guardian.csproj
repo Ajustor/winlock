@@ -2,6 +2,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <OutputType>WinExe</OutputType>
+    <!-- Runs elevated with the environment of the user: ignore its DOTNET_ROOT (once published) and its DOTNET_STARTUP_HOOKS. -->
+    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />

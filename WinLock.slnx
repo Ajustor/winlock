@@ -5,6 +5,7 @@
     <Project Path="src/WinLock.Domain/WinLock.Domain.csproj" />
     <Project Path="src/WinLock.Guardian/WinLock.Guardian.csproj" />
     <Project Path="src/WinLock.Infrastructure/WinLock.Infrastructure.csproj" />
+    <Project Path="src/WinLock.WinRT/WinLock.WinRT.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinLock.App.Tests/WinLock.App.Tests.csproj" />

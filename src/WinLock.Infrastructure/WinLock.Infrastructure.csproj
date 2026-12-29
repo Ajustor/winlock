@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />
+    <ProjectReference Include="../WinLock.WinRT/WinLock.WinRT.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,129 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The few WinRT types that the infrastructure uses, generated at build time by CsWinRT. They replace
+    Microsoft.Windows.SDK.NET.dll, 26 MB for the whole Windows SDK.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <!-- Generated code only: it has no nullable annotations. -->
+    <Nullable>disable</Nullable>
+    <!-- Rewrites the assembly to start a little faster, and fails without a .pdb. Off by default from CsWinRT 2.3. -->
+    <CsWinRTIIDOptimizerOptOut>true</CsWinRTIIDOptimizerOptOut>
+    <!-- The metadata comes from NuGet: no Windows SDK is needed on the machine. -->
+    <CsWinRTWindowsMetadata>"$(PkgMicrosoft_Windows_SDK_Contracts)/ref/netstandard2.0"</CsWinRTWindowsMetadata>
+    <!--
+      Beginnings of type names. A type needs all those that its members mention, used or not, and its own
+      interfaces, which have the same name with an I: if one is missing, the compiler names it (CS0234, CS0246).
+      Windows.Foundation and Windows.Storage.Streams stay whole in the first list, which also brings AsTask and
+      AsStreamForRead. The second list only saves space. The longest match wins between the two.
+    -->
+    <CsWinRTIncludes>
+      Windows.ApplicationModel.Background.DeviceWatcherTrigger;
+      Windows.ApplicationModel.Background.IBackgroundTrigger;
+      Windows.ApplicationModel.Background.IDeviceWatcherTrigger;
+      Windows.Devices.Bluetooth;
+      Windows.Devices.Enumeration;
+      Windows.Devices.Radios;
+      Windows.Foundation;
+      Windows.Networking.Connectivity;
+      Windows.Networking.DomainNameType;
+      Windows.Networking.EndpointPair;
+      Windows.Networking.HostName;
+      Windows.Networking.IEndpointPair;
+      Windows.Networking.IHostName;
+      Windows.Networking.Sockets.BandwidthStatistics;
+      Windows.Networking.Sockets.ISocketActivityContext;
+      Windows.Networking.Sockets.ISocketErrorStatics;
+      Windows.Networking.Sockets.IStreamSocket;
+      Windows.Networking.Sockets.RoundTripTimeStatistics;
+      Windows.Networking.Sockets.SocketActivityConnectedStandbyAction;
+      Windows.Networking.Sockets.SocketActivityContext;
+      Windows.Networking.Sockets.SocketError;
+      Windows.Networking.Sockets.SocketProtectionLevel;
+      Windows.Networking.Sockets.SocketQualityOfService;
+      Windows.Networking.Sockets.SocketSslErrorSeverity;
+      Windows.Networking.Sockets.StreamSocket;
+      Windows.Security.Credentials.ICredentialFactory;
+      Windows.Security.Credentials.IPasswordCredential;
+      Windows.Security.Credentials.PasswordCredential;
+      Windows.Security.Cryptography.Certificates.Certificate;
+      Windows.Security.Cryptography.Certificates.Chain;
+      Windows.Security.Cryptography.Certificates.ICertificate;
+      Windows.Security.Cryptography.Certificates.IChain;
+      Windows.Security.Cryptography.Certificates.ISubjectAlternativeNameInfo;
+      Windows.Security.Cryptography.Certificates.SubjectAlternativeNameInfo;
+      Windows.Storage.Streams;
+    </CsWinRTIncludes>
+    <CsWinRTExcludes>
+      Windows;
+      Windows.Devices.Bluetooth.Advertisement;
+      Windows.Devices.Bluetooth.Background;
+      Windows.Devices.Bluetooth.BluetoothLE;
+      Windows.Devices.Bluetooth.GenericAttributeProfile;
+      Windows.Devices.Bluetooth.IBluetoothLE;
+      Windows.Devices.Enumeration.DevicePicker;
+      Windows.Devices.Enumeration.IDevicePicker;
+      Windows.Devices.Enumeration.Pnp;
+      Windows.Foundation.Diagnostics;
+      Windows.Foundation.GuidHelper;
+      Windows.Foundation.IGetActivationFactory;
+      Windows.Foundation.IGuidHelper;
+      Windows.Foundation.IPropertyValue;
+      Windows.Foundation.IUri;
+      Windows.Foundation.IWwwForm;
+      Windows.Foundation.PropertyType;
+      Windows.Foundation.PropertyValue;
+      Windows.Foundation.Uri;
+      Windows.Foundation.WwwForm;
+      Windows.Foundation.Collections.IObservableVector;
+      Windows.Foundation.Collections.IVectorChanged;
+      Windows.Foundation.Collections.PropertySet;
+      Windows.Foundation.Collections.StringMap;
+      Windows.Foundation.Collections.ValueSet;
+      Windows.Foundation.Collections.VectorChanged;
+      Windows.Networking.Connectivity.CellularApn;
+      Windows.Networking.Connectivity.ConnectionProfileFilter;
+      Windows.Networking.Connectivity.ConnectionSession;
+      Windows.Networking.Connectivity.ConnectivityManager;
+      Windows.Networking.Connectivity.ICellularApn;
+      Windows.Networking.Connectivity.IConnectionProfileFilter;
+      Windows.Networking.Connectivity.IConnectionSession;
+      Windows.Networking.Connectivity.IConnectivityManager;
+      Windows.Networking.Connectivity.ILanIdentifier;
+      Windows.Networking.Connectivity.INetworkInformation;
+      Windows.Networking.Connectivity.INetworkStateChange;
+      Windows.Networking.Connectivity.IProxyConfiguration;
+      Windows.Networking.Connectivity.IRoutePolicy;
+      Windows.Networking.Connectivity.LanIdentifier;
+      Windows.Networking.Connectivity.NetworkInformation;
+      Windows.Networking.Connectivity.NetworkStateChange;
+      Windows.Networking.Connectivity.NetworkStatusChanged;
+      Windows.Networking.Connectivity.ProxyConfiguration;
+      Windows.Networking.Connectivity.RoutePolicy;
+      Windows.Security.Cryptography.Certificates.CertificateEnrollment;
+      Windows.Security.Cryptography.Certificates.CertificateQuery;
+      Windows.Security.Cryptography.Certificates.CertificateRequest;
+      Windows.Security.Cryptography.Certificates.CertificateStore;
+      Windows.Security.Cryptography.Certificates.ICertificateEnrollment;
+      Windows.Security.Cryptography.Certificates.ICertificateQuery;
+      Windows.Security.Cryptography.Certificates.ICertificateRequest;
+      Windows.Security.Cryptography.Certificates.ICertificateStore;
+      Windows.Storage.Streams.Data;
+      Windows.Storage.Streams.File;
+      Windows.Storage.Streams.IData;
+      Windows.Storage.Streams.IFile;
+      Windows.Storage.Streams.IInputStreamReference;
+      Windows.Storage.Streams.InputStreamOver;
+      Windows.Storage.Streams.IPropertySetSerializer;
+      Windows.Storage.Streams.IRandomAccessStreamReferenceStatics;
+      Windows.Storage.Streams.IRandomAccessStreamStatics;
+      Windows.Storage.Streams.OutputStreamOver;
+      Windows.Storage.Streams.RandomAccessStream;
+    </CsWinRTExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWinRT" />
+    <!-- Metadata files only, none of its assemblies. -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+</Project>

@@ -6,6 +6,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Runs elevated with the environment of the user: ignore its DOTNET_ROOT (once published) and its DOTNET_STARTUP_HOOKS. -->
+    <AppHostDotNetSearch>Global</AppHostDotNetSearch>
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WinLock.App.Tests" />
@@ -13,7 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />
     <ProjectReference Include="../WinLock.Infrastructure/WinLock.Infrastructure.csproj" />
-    <!-- Not used by the code: puts the guardian next to the application, in the build and in the publish output. -->
+    <!-- Not used by the code: puts the guardian next to the application. Its .exe is missing from the publish output: see tools/package.ps1. -->
     <ProjectReference Include="../WinLock.Guardian/WinLock.Guardian.csproj" />
   </ItemGroup>
 </Project>
