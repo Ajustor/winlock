@@ -7,7 +7,7 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$OutputDirectory,
     # Largest package accepted, in bytes.
-    [long]$MaximumSize = 50MB
+    [long]$MaximumSize = 1000000
 )
 
 Set-StrictMode -Version 3
