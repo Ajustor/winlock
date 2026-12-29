@@ -14,7 +14,7 @@ public sealed class RfcommTransportTests : IDisposable
     private readonly FakeTimeProvider _time = new();
     private readonly FakeBluetooth _bluetooth = new();
     private readonly MemoryLog _log = new();
-    private readonly ConcurrentQueue<Stream> _served = [];
+    private readonly ConcurrentQueue<PhoneLink> _served = [];
     private readonly RfcommTransport _transport;
 
     public RfcommTransportTests() => _transport = new RfcommTransport(_bluetooth, _time, _log);
@@ -27,9 +27,11 @@ public sealed class RfcommTransportTests : IDisposable
         await StartAsync();
         using var stream = new MemoryStream();
 
-        _bluetooth.Listeners[0].Accept(stream);
+        var link = new PhoneLink(stream, TestVectors.Address);
 
-        Assert.Same(stream, Assert.Single(_served));
+        _bluetooth.Listeners[0].Accept(link);
+
+        Assert.Same(link, Assert.Single(_served));
         Assert.Throws<InvalidOperationException>(() => _transport.Start(_ => Task.CompletedTask));
     }
 
@@ -189,9 +191,9 @@ public sealed class RfcommTransportTests : IDisposable
         _bluetooth.RaiseChanged();
     }
 
-    private void Start() => _transport.Start(stream =>
+    private void Start() => _transport.Start(link =>
     {
-        _served.Enqueue(stream);
+        _served.Enqueue(link);
         return Task.CompletedTask;
     });
 

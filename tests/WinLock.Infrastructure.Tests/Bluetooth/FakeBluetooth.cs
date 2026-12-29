@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using WinLock.Application.Ports;
 using WinLock.Infrastructure.Bluetooth;
 
 namespace WinLock.Infrastructure.Tests.Bluetooth;
@@ -35,7 +36,7 @@ internal sealed class FakeBluetooth : IBluetooth
         return Availability;
     }
 
-    public async Task<IDisposable> ListenAsync(Action<Stream> accepted, CancellationToken cancellationToken)
+    public async Task<IDisposable> ListenAsync(Action<PhoneLink> accepted, CancellationToken cancellationToken)
     {
         await MisbehaveAsync();
         var listener = new Listener(accepted);
@@ -49,11 +50,11 @@ internal sealed class FakeBluetooth : IBluetooth
         ? new TaskCompletionSource().Task
         : Failure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 
-    internal sealed class Listener(Action<Stream> accepted) : IDisposable
+    internal sealed class Listener(Action<PhoneLink> accepted) : IDisposable
     {
         public bool IsDisposed { get; private set; }
 
-        public void Accept(Stream stream) => accepted(stream);
+        public void Accept(PhoneLink link) => accepted(link);
 
         public void Dispose() => IsDisposed = true;
     }

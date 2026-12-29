@@ -20,9 +20,13 @@ public sealed class LockController : IDisposable
     private readonly IEventLog _log;
     private readonly Action? _beforeLock;
     private readonly BlockingCollection<Action> _queue = [];
+
+    // Used by the thread of the queue only.
+    private readonly List<TaskCompletionSource<bool>> _awaitingWindows = [];
     private readonly Thread _thread;
 
     private volatile LockStatus _status = LockStatus.Unlocked;
+    private volatile int _openings;
     private bool _isCovered;
     private bool _isStopped;
     private bool _isDisposed;
@@ -83,11 +87,61 @@ public sealed class LockController : IDisposable
     public LockState State => _status.State;
 
     /// <summary>
+    /// Changes each time the session opens, before <see cref="State"/> does: read it first to tell one
+    /// opening from the next, even if a whole lock took place in between.
+    /// </summary>
+    public int Openings => _openings;
+
+    /// <summary>
     /// Locks. Returns false if the PC was not unlocked, or if something failed: the real Windows lock
     /// was then requested.
     /// </summary>
     public Task<bool> LockAsync() => Enqueue(() =>
         !_isStopped && Apply(LockEvent.LockRequested) && _status == LockStatus.Locked);
+
+    /// <summary>Same as <see cref="LockAsync()"/>, for a lock that nobody asked for.</summary>
+    /// <param name="reason">Written to the log.</param>
+    /// <param name="isStillWanted">
+    /// Asked when the lock is about to start, only if the PC is unlocked: other requests may have been
+    /// handled since the decision. It must not block.
+    /// </param>
+    public Task<bool> LockAsync(string reason, Func<bool> isStillWanted)
+    {
+        ArgumentNullException.ThrowIfNull(isStillWanted);
+        return Enqueue(() =>
+        {
+            if (_isStopped || _status != LockStatus.Unlocked || !isStillWanted())
+            {
+                return false;
+            }
+
+            _log.Write($"Automatic lock: {reason}.");
+            return Apply(LockEvent.LockRequested) && _status == LockStatus.Locked;
+        });
+    }
+
+    /// <summary>
+    /// Returns whether the session is protected, by the black screen or by Windows. If Windows has been
+    /// asked and has not confirmed, waits for it, possibly forever: the caller sets the limit.
+    /// </summary>
+    public async Task<bool> WaitUntilProtectedAsync()
+    {
+        var isProtected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isAsked = await Enqueue(() =>
+        {
+            if (_status == LockStatus.WindowsLockPending)
+            {
+                _awaitingWindows.Add(isProtected);
+            }
+            else
+            {
+                isProtected.SetResult(_status != LockStatus.Unlocked);
+            }
+
+            return true;
+        }).ConfigureAwait(false);
+        return isAsked && await isProtected.Task.ConfigureAwait(false);
+    }
 
     /// <summary>
     /// To call once <see cref="Unlocking.UnlockUseCase"/> has returned
@@ -225,6 +279,11 @@ public sealed class LockController : IDisposable
             return false;
         }
 
+        if (next == LockStatus.Unlocked)
+        {
+            _openings++;
+        }
+
         _status = next;
         if (previous == LockStatus.Locked)
         {
@@ -239,6 +298,8 @@ public sealed class LockController : IDisposable
         else if (next == LockStatus.WindowsLocked)
         {
             _log.Write("Windows lock confirmed.");
+            _awaitingWindows.ForEach(waiting => waiting.SetResult(true));
+            _awaitingWindows.Clear();
 
             // The user must be able to type a PIN. On failure, unlocking tries again.
             Attempt(_input.Unblock, "Input unblocking");

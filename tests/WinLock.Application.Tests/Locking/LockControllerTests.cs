@@ -75,6 +75,56 @@ public sealed class LockControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task EachOpeningOfTheSessionHasItsNumber()
+    {
+        var first = _controller.Openings;
+        await LockAsync();
+        Assert.Equal(first, _controller.Openings);
+
+        await _controller.UnlockByPhoneAsync();
+        var second = _controller.Openings;
+        Assert.NotEqual(first, second);
+
+        _session.RaiseLocked();
+        _session.RaiseUnlocked();
+        await _controller.DrainAsync();
+        Assert.NotEqual(second, _controller.Openings);
+    }
+
+    [Fact]
+    public async Task AnAutomaticLockSaysWhyAndIsAbandonedIfItIsNoLongerWanted()
+    {
+        Assert.False(await _controller.LockAsync("too late", () => false));
+        Assert.Equal(LockState.Unlocked, _controller.State);
+        Assert.Empty(_log.Messages);
+
+        Assert.True(await _controller.LockAsync("the reason", () => true));
+        Assert.Contains("Automatic lock: the reason.", _log.Messages);
+
+        var isAsked = false;
+        Assert.False(await _controller.LockAsync("already locked", () => isAsked = true));
+        Assert.False(isAsked);
+    }
+
+    [Fact]
+    public async Task ProtectionIsConfirmedByTheBlackScreenOrByWindows()
+    {
+        Assert.False(await _controller.WaitUntilProtectedAsync());
+
+        await LockAsync();
+        Assert.True(await _controller.WaitUntilProtectedAsync());
+
+        _session.RaiseSecureDesktop();
+        var isProtected = _controller.WaitUntilProtectedAsync();
+        await _controller.DrainAsync();
+        Assert.False(isProtected.IsCompleted);
+
+        _session.RaiseLocked();
+        Assert.True(await isProtected);
+        Assert.True(await _controller.WaitUntilProtectedAsync());
+    }
+
+    [Fact]
     public async Task LockingTwiceCoversOnce()
     {
         await LockAsync();

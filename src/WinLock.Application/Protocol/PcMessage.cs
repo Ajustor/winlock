@@ -11,7 +11,7 @@ public abstract record PcMessage;
 
 public sealed record HelloMessage(int Version, byte[] PcId, string PcName, PcLockState State, byte[] Nonce) : PcMessage
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public static HelloMessage Create(PcId pcId, string pcName, PcLockState state, Nonce nonce)
     {

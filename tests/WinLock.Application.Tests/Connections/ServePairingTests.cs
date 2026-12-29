@@ -29,7 +29,8 @@ public sealed class ServePairingTests : ServePhoneFixture
         connection.Phone.Leave();
         await AssertEndsAsync(connection);
 
-        await Controller.LockAsync();
+        Assert.Equal(TestVectors.Address, Store.Phone!.Address);
+        Assert.Equal("none", await LockWithNewConnectionAsync());
         Assert.Equal("none", await UnlockWithNewConnectionAsync());
     }
 
@@ -189,8 +190,14 @@ public sealed class ServePairingTests : ServePhoneFixture
     {
         await Controller.OpenPairingAsync();
         var connection = await ConnectAsync();
-        await connection.Phone.SendAsync(
-            new { type = "pair", publicKey = TestVectors.PublicKey, phoneName = PhoneName, signature = new byte[] { 1 } });
+        await connection.Phone.SendAsync(new
+        {
+            type = "pair",
+            publicKey = TestVectors.PublicKey,
+            lockPublicKey = TestVectors.LockPublicKey,
+            phoneName = PhoneName,
+            signature = new byte[] { 1 },
+        });
         Assert.Equal("invalidSignature", await connection.Phone.ReceiveReasonAsync());
 
         connection = await ConnectAsync();
@@ -202,7 +209,11 @@ public sealed class ServePairingTests : ServePhoneFixture
     }
 
     private static string CodeShownBy(FakePhone phone) =>
-        PairingCode.Derive(TestVectors.PublicKey, TestVectors.PcId, new Nonce(phone.Nonce, TimeProvider.System));
+        PairingCode.Derive(
+            TestVectors.PublicKey,
+            TestVectors.LockPublicKey,
+            TestVectors.PcId,
+            new Nonce(phone.Nonce, TimeProvider.System));
 
     private async Task<(Connected Connection, FakePairingPrompt.Question Question)> RequestAsync(
         bool ignoresCancellation = false)

@@ -20,7 +20,7 @@
 - `Directory.Build.props` — réglages communs : nullable, analyseurs, avertissements en erreurs
 - `Directory.Packages.props` — versions des paquets NuGet, centralisées
 - `src/WinLock.Domain/` — états et règles du verrou ; aucune dépendance
-- `src/WinLock.Domain/Nonce.cs`, `PcId.cs`, `PairedPhone.cs` — défi d'une connexion, identité du PC, téléphone associé
+- `src/WinLock.Domain/Nonce.cs`, `PcId.cs`, `PairedPhone.cs`, `BluetoothAddress.cs` — défi d'une connexion, identité du PC, téléphone associé et ses deux clefs, son adresse
 - `src/WinLock.Domain/FailureLimiter.cs` — blocage de 60 s après 5 signatures invalides
 - `src/WinLock.Domain/PairingWindow.cs`, `PairingCode.cs` — fenêtre d'association de 2 minutes, code à 6 chiffres
 - `src/WinLock.Domain/SilenceDetector.cs` — battement, limite de 3 s, mise en veille ignorée
@@ -29,18 +29,20 @@
 - `src/WinLock.Application/Protocol/` — messages, JSON, encadrement, charges signées
 - `src/WinLock.Application/Ports/` — interfaces implémentées par l'infrastructure
 - `src/WinLock.Application/Locking/LockController.cs` — verrouiller, déverrouiller, anomalies, session Windows ; une seule file d'événements
+- `src/WinLock.Application/Locking/PhoneLockUseCase.cs` — demande de verrouillage du téléphone et son résultat
+- `src/WinLock.Application/Presence/PhoneWatcher.cs` — verrouillage quand le téléphone s'éloigne : rythme, armement, réglage
 - `src/WinLock.Application/Guarding/` — preuve que l'app est utile (`Pulse`), décisions du gardien (`AppWatch`)
 - `src/WinLock.Application/Connections/` — une connexion de téléphone : `hello`, demande, `result` ; délais et nombre de connexions
 - `src/WinLock.Application/Unlocking/`, `Pairing/` — cas d'usage et leurs résultats
 - `src/WinLock.Infrastructure/` — implémentation des ports (Win32, WinRT, Bluetooth, stockage)
-- `src/WinLock.Infrastructure/Bluetooth/` — serveur RFCOMM : redémarrages (`RfcommTransport`), appels WinRT (`WindowsBluetooth`)
+- `src/WinLock.Infrastructure/Bluetooth/` — serveur RFCOMM : redémarrages (`RfcommTransport`), appels WinRT (`WindowsBluetooth`) ; présence du téléphone : décision (`BluetoothPresence`), requête SDP (`WindowsPhoneQuery`)
 - `src/WinLock.Infrastructure/Input/` — hooks clavier et souris : décision (`InputFilter`), thread dédié (`HookThread`), sonde (`HookProbe`, `ProbeInjector`)
 - `src/WinLock.Infrastructure/Guarding/` — côté app : relances et surveillance (`GuardianLink`), process (`GuardianProcess`) ; côté gardien : boucle (`GuardianHost`) ; canal nommé et ses contrôles (`GuardPipe`, `GuardChannel`)
 - `src/WinLock.Infrastructure/Session/` — notifications de session, bureau sécurisé, vrai verrou Windows et ses relances
 - `src/WinLock.Infrastructure/Power/PowerManager.cs` — anti-veille
 - `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, `winlock.log` et `guardian.log`, dans `%LOCALAPPDATA%\WinLock\logs`
 - `src/WinLock.Infrastructure/Cryptography/` — vérification ECDSA P-256, contrôle de la clef publique
-- `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId` et téléphone associé
+- `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId`, téléphone associé, réglage de présence ; lit les fichiers de la version 1
 - `src/WinLock.App/` — exécutable WinForms élevé
 - `src/WinLock.App/Program.cs` — composition des dépendances, instance unique, lecture de la configuration
 - `src/WinLock.App/Dialogs.cs` — tous les messages affichés hors de l'écran noir

@@ -4,6 +4,7 @@ using Windows.Devices.Enumeration;
 using Windows.Devices.Radios;
 using Windows.Networking.Sockets;
 using WinLock.Application.Ports;
+using WinLock.Domain;
 
 namespace WinLock.Infrastructure.Bluetooth;
 
@@ -24,17 +25,20 @@ internal sealed class WindowsBluetooth(IEventLog log) : IBluetooth
 
     public event Action? Changed;
 
+    /// <summary>Null if there is no Bluetooth, or not the kind that the phone uses.</summary>
+    public static async Task<Radio?> FindRadioAsync(CancellationToken cancellationToken)
+    {
+        var adapter = await BluetoothAdapter.GetDefaultAsync().AsTask(cancellationToken).ConfigureAwait(false);
+        return adapter is { IsClassicSupported: true }
+            ? await adapter.GetRadioAsync().AsTask(cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
     /// <remarks>Called one at a time.</remarks>
     public async Task<BluetoothAvailability> GetAvailabilityAsync(CancellationToken cancellationToken)
     {
         WatchAdapters();
-        var adapter = await BluetoothAdapter.GetDefaultAsync().AsTask(cancellationToken).ConfigureAwait(false);
-        if (adapter is not { IsClassicSupported: true })
-        {
-            return BluetoothAvailability.NoAdapter;
-        }
-
-        var radio = await adapter.GetRadioAsync().AsTask(cancellationToken).ConfigureAwait(false);
+        var radio = await FindRadioAsync(cancellationToken).ConfigureAwait(false);
         if (radio is null)
         {
             return BluetoothAvailability.NoAdapter;
@@ -44,7 +48,7 @@ internal sealed class WindowsBluetooth(IEventLog log) : IBluetooth
         return radio.State is RadioState.Off or RadioState.Disabled ? BluetoothAvailability.Off : BluetoothAvailability.On;
     }
 
-    public async Task<IDisposable> ListenAsync(Action<Stream> accepted, CancellationToken cancellationToken)
+    public async Task<IDisposable> ListenAsync(Action<PhoneLink> accepted, CancellationToken cancellationToken)
     {
         var provider = await RfcommServiceProvider.CreateAsync(RfcommServiceId.FromUuid(ServiceUuid))
             .AsTask(cancellationToken)
@@ -139,14 +143,14 @@ internal sealed class WindowsBluetooth(IEventLog log) : IBluetooth
     }
 
     /// <summary>Never throws: nobody waits for it.</summary>
-    private async Task AcceptAsync(StreamSocket socket, Action<Stream> accepted)
+    private async Task AcceptAsync(StreamSocket socket, Action<PhoneLink> accepted)
     {
         try
         {
-            var protection = await GetPairingProtectionAsync(socket).ConfigureAwait(false);
+            var (protection, address) = await IdentifyAsync(socket).ConfigureAwait(false);
             if (protection == DevicePairingProtectionLevel.EncryptionAndAuthentication)
             {
-                accepted(new SocketStream(socket));
+                accepted(new PhoneLink(new SocketStream(socket), new BluetoothAddress(address)));
                 return;
             }
 
@@ -162,16 +166,18 @@ internal sealed class WindowsBluetooth(IEventLog log) : IBluetooth
 
     /// <summary>
     /// Second check, on the pairing itself: a device paired without comparing a code, as headsets are,
-    /// is encrypted but not authenticated. Null if the device is not paired.
+    /// is encrypted but not authenticated. No protection level if the device is not paired.
     /// </summary>
-    private static async Task<DevicePairingProtectionLevel?> GetPairingProtectionAsync(StreamSocket socket)
+    private static async Task<(DevicePairingProtectionLevel? Protection, ulong Address)> IdentifyAsync(StreamSocket socket)
     {
         using var timeout = new CancellationTokenSource(LookupTimeout);
         using var device = await BluetoothDevice.FromHostNameAsync(socket.Information.RemoteHostName)
             .AsTask(timeout.Token)
             .WaitAsync(timeout.Token)
             .ConfigureAwait(false);
-        return device?.DeviceInformation.Pairing is { IsPaired: true } pairing ? pairing.ProtectionLevel : null;
+        return device?.DeviceInformation.Pairing is { IsPaired: true } pairing
+            ? (pairing.ProtectionLevel, device.BluetoothAddress)
+            : (null, 0);
     }
 
     private sealed class Service(RfcommServiceProvider provider, StreamSocketListener listener) : IDisposable

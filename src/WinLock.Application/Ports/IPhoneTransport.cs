@@ -11,10 +11,10 @@ public interface IPhoneTransport
 
     /// <summary>Returns at once; to call only once.</summary>
     /// <param name="serve">
-    /// Called from any thread for each connection, possibly several at once. It owns the stream, whose
-    /// failures are always an <see cref="IOException"/>. It never throws.
+    /// Called from any thread for each connection, possibly several at once. It owns the stream.
+    /// It never throws.
     /// </param>
-    void Start(Func<Stream, Task> serve);
+    void Start(Func<PhoneLink, Task> serve);
 }
 
 public enum PhoneTransportState

@@ -3,13 +3,14 @@ using System.IO.Pipelines;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using WinLock.Application.Ports;
 using WinLock.Application.Protocol;
 using WinLock.Domain;
 using WinLock.TestSupport;
 
 namespace WinLock.Application.Tests.Fakes;
 
-/// <summary>Phone at the other end of an in-memory link. It holds the key of the test vectors.</summary>
+/// <summary>Phone at the other end of an in-memory link. It holds the keys of the test vectors.</summary>
 [SuppressMessage("Design", "CA1001", Justification = "The PC closes its side; the tests check it.")]
 internal sealed class FakePhone
 {
@@ -24,8 +25,10 @@ internal sealed class FakePhone
     /// <param name="ignoresCancellation">The PC's stream then only stops when it is closed.</param>
     public FakePhone(bool ignoresCancellation = false) => _pcSide = new LinkStream(this, ignoresCancellation);
 
-    /// <summary>Stream given to the PC.</summary>
-    public Stream PcSide => _pcSide;
+    public BluetoothAddress Address { get; init; } = TestVectors.Address;
+
+    /// <summary>What the transport gives to the PC.</summary>
+    public PhoneLink PcSide => new(_pcSide, Address);
 
     public bool IsClosedByPc => _pcSide.IsClosed;
 
@@ -61,19 +64,38 @@ internal sealed class FakePhone
 
     public Task SendUnlockAsync() => SendAsync(UnlockRequest());
 
-    public Task SendPairAsync(string phoneName = "Téléphone") => SendAsync(new
+    public Task SendLockAsync() => SendAsync(LockRequest(TestVectors.LockKeyId, TestVectors.LockPrivateKey));
+
+    public Task SendPairAsync(string phoneName = "Téléphone") =>
+        SendAsync(PairRequest(TestVectors.PublicKey, TestVectors.LockPublicKey, TestVectors.PrivateKey, phoneName));
+
+    public object PairRequest(byte[] publicKey, byte[] lockPublicKey, byte[] privateKey, string phoneName = "Téléphone") => new
     {
         type = "pair",
-        publicKey = TestVectors.PublicKey,
+        publicKey,
+        lockPublicKey,
         phoneName,
-        signature = Sign(SignedPayload.ForPairing(TestVectors.PcId, new Nonce(Nonce, TimeProvider.System))),
-    });
+        signature = Sign(
+            privateKey,
+            SignedPayload.ForPairing(lockPublicKey, TestVectors.PcId, new Nonce(Nonce, TimeProvider.System))),
+    };
 
-    public object UnlockRequest() => new
+    public object UnlockRequest() => UnlockRequest(TestVectors.KeyId, TestVectors.PrivateKey);
+
+    public object UnlockRequest(byte[] keyId, byte[] privateKey) => new
     {
         type = "unlock",
-        keyId = TestVectors.KeyId,
-        signature = Sign(SignedPayload.ForUnlock(TestVectors.PcId, new Nonce(Nonce, TimeProvider.System))),
+        keyId,
+        signature = Sign(
+            privateKey, SignedPayload.ForUnlock(TestVectors.PcId, new Nonce(Nonce, TimeProvider.System))),
+    };
+
+    public object LockRequest(byte[] keyId, byte[] privateKey) => new
+    {
+        type = "lock",
+        keyId,
+        signature = Sign(
+            privateKey, SignedPayload.ForLock(TestVectors.PcId, new Nonce(Nonce, TimeProvider.System))),
     };
 
     public async Task SendAsync(object message)
@@ -98,10 +120,10 @@ internal sealed class FakePhone
     private static void AssertType(JsonNode? message, string type) =>
         Xunit.Assert.Equal(type, (string?)message?["type"]);
 
-    private static byte[] Sign(byte[] payload)
+    private static byte[] Sign(byte[] privateKey, byte[] payload)
     {
         using var key = ECDsa.Create();
-        key.ImportPkcs8PrivateKey(TestVectors.PrivateKey, out _);
+        key.ImportPkcs8PrivateKey(privateKey, out _);
         return key.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
     }
 

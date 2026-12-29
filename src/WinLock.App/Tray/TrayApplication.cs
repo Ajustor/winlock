@@ -1,6 +1,7 @@
 using WinLock.App.Pairing;
 using WinLock.Application.Locking;
 using WinLock.Application.Ports;
+using WinLock.Application.Presence;
 using WinLock.Domain;
 
 namespace WinLock.App.Tray;
@@ -11,24 +12,37 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly LockController _controller;
     private readonly IPairingStore _store;
     private readonly PairingDialog _pairing;
+    private readonly PhoneWatcher _watcher;
     private readonly IEventLog _log;
     private readonly PadlockIcon _icon = new(SystemInformation.SmallIconSize.Width);
     private readonly ContextMenuStrip _menu = new();
+    private readonly ToolStripMenuItem _presence;
     private readonly NotifyIcon _notifyIcon;
     private readonly ShortcutWindow _shortcut;
     private bool _isAsking;
 
-    public TrayApplication(LockController controller, IPairingStore store, PairingDialog pairing, IEventLog log)
+    public TrayApplication(
+        LockController controller, IPairingStore store, PairingDialog pairing, PhoneWatcher watcher, IEventLog log)
     {
         _controller = controller;
         _store = store;
         _pairing = pairing;
+        _watcher = watcher;
         _log = log;
 
         _menu.Items.Add("Verrouiller", null, (_, _) => RequestLock());
         var pair = _menu.Items.Add(Dialogs.PairMenuEntry, null, OnPair);
+        _presence = new ToolStripMenuItem(Dialogs.PresenceMenuEntry, null, (_, _) => OnPresence());
+        _menu.Items.Add(_presence);
         var quit = _menu.Items.Add("Quitter", null, OnQuit);
-        _menu.Opening += (_, _) => pair.Enabled = quit.Enabled = _controller.State == LockState.Unlocked;
+
+        // Needed to say why the setting is not available.
+        _menu.ShowItemToolTips = true;
+        _menu.Opening += (_, _) =>
+        {
+            pair.Enabled = quit.Enabled = _controller.State == LockState.Unlocked;
+            ShowPresence();
+        };
 
         _notifyIcon = new NotifyIcon
         {
@@ -91,19 +105,45 @@ internal sealed class TrayApplication : ApplicationContext
         _ = _controller.LockAsync();
     }
 
-    private void UpdateTooltip() => _notifyIcon.Text = Dialogs.TrayTooltip(IsPhonePaired());
+    /// <summary>Read again each time: the phone may have been recognised since.</summary>
+    private void ShowPresence()
+    {
+        var choice = PresenceChoice.From(TryLoad());
+        _presence.Enabled = choice.IsAvailable;
+        _presence.Checked = choice.IsChecked;
+        _presence.ToolTipText = choice.Explanation;
+    }
 
-    private bool IsPhonePaired()
+    private void OnPresence()
     {
         try
         {
-            return _store.Load().Phone is not null;
+            // What was displayed decides: the click asks for the opposite.
+            _watcher.SetEnabled(!_presence.Checked);
         }
         catch (PairingStoreException exception)
         {
-            // No phone can unlock with an unreadable configuration.
+            _log.Write($"Setting not saved: {exception.Message}");
+            Dialogs.ShowSettingNotSaved();
+        }
+    }
+
+    private void UpdateTooltip() => _notifyIcon.Text = Dialogs.TrayTooltip(IsPhonePaired());
+
+    /// <summary>No phone can unlock with an unreadable configuration.</summary>
+    private bool IsPhonePaired() => TryLoad()?.Phone is not null;
+
+    /// <summary>Null if the configuration is unreadable.</summary>
+    private PairingState? TryLoad()
+    {
+        try
+        {
+            return _store.Load();
+        }
+        catch (PairingStoreException exception)
+        {
             _log.Write($"Configuration unreadable: {exception.Message}");
-            return false;
+            return null;
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "comment": [
-    "TEST ONLY. The private key below is public: never use it outside automated tests.",
+    "TEST ONLY. The private keys below are public: never use them outside automated tests.",
     "Shared by the .NET and Kotlin tests. Generated with Node.js crypto, independently of both apps. All bytes are standard base64.",
     "Signed payloads are byte-exact. ECDSA is randomised: verify the signatures, do not compare them with new ones.",
     "Frames are for decoding: JSON field order and escaping may differ between encoders."
@@ -10,39 +10,48 @@
     "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9icBug4jUG9ptuHMl1YcgYZL7LjzdPvZ5a513ezn4t1OwKyxFr9CQnvYQbZV3lm+c+7ycpuGY6bpznFqJIc8JQ==",
     "keyId": "o0wMX06pmlKfKESPaMPom8jER426F2R8A8/aaCarQEQ="
   },
+  "testOnlyLockKey": {
+    "privateKeyPkcs8": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQguyxLA1iwlVgHYucDvUR3MB6GDZL6CiyVo2ciDTSr/NShRANCAAS7vgvYn44koxb5wdFZiUt0+vsAQHdMwDPoxV9DhIiQqMAHEieewp/+DN3tpQ+pbYgG3TRh0SjTAnQJWr9qIjmj",
+    "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu74L2J+OJKMW+cHRWYlLdPr7AEB3TMAz6MVfQ4SIkKjABxInnsKf/gzd7aUPqW2IBt00YdEo0wJ0CVq/aiI5ow==",
+    "keyId": "31O+gAEFvtlmMrh/3YCF09wq4UgspD/bm+kp0tVWOuk="
+  },
   "pcId": "AmmtDXGh9SzLwHyvsmwsCQ==",
   "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
   "unlock": {
     "payload": "V2luTG9jay11bmxvY2stdjECaa0NcaH1LMvAfK+ybCwJixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
     "signature": "MEUCIB2Pkh9qPLnjIoJCOwM3JoA/E7ArD8B0uUzCvqygKYdlAiEA3aY+5L9uHX56kpbytbs+NnV2/XJYZPVtJMSD+p3mIYI="
   },
+  "lock": {
+    "payload": "V2luTG9jay1sb2NrLXYxAmmtDXGh9SzLwHyvsmwsCYsaRjj4euHcFXDYxZ5sS3fVDPEQE//Pj+xxwCxt9avf",
+    "signature": "MEUCIQDp6shSOBJxbsT0jfWIRDdbcCm2570th0G9lJLgE8Y8JwIgfu+w7mHefn3duTJs605PEP0ut+jue8fgCk+4Yx2DeUA="
+  },
   "pair": {
-    "payload": "V2luTG9jay1wYWlyLXYxAmmtDXGh9SzLwHyvsmwsCYsaRjj4euHcFXDYxZ5sS3fVDPEQE//Pj+xxwCxt9avf",
-    "signature": "MEYCIQCljyzRppkAOVomvjWC7/v6ts3Mv+Qeu/ciDFtU8RVCWgIhAI8GrcfsSCvLXIy2jRLG0eogS5GnYamr+F3uiT1UdPMs"
+    "payload": "V2luTG9jay1wYWlyLXYyMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu74L2J+OJKMW+cHRWYlLdPr7AEB3TMAz6MVfQ4SIkKjABxInnsKf/gzd7aUPqW2IBt00YdEo0wJ0CVq/aiI5owJprQ1xofUsy8B8r7JsLAmLGkY4+Hrh3BVw2MWebEt31QzxEBP/z4/sccAsbfWr3w==",
+    "signature": "MEYCIQCgH1pYBB71Vlsjtcnk2XfcRUN7+sgB8ddd7T4Yy2wXrAIhANOtzxXedyFDXgLFMEYkpclUWCtlVoje38E06xmh4CtO"
   },
   "pairingCodes": [
     {
       "case": "first hash byte >= 0x80 and leading zero",
-      "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98=",
-      "code": "057441"
+      "nonce": "CVWHogYz3ALnWxwV2ziEz1ofwyWDQVwucwAfun73i4s=",
+      "code": "011364"
     },
     {
       "case": "first hash byte < 0x80, no leading zero",
-      "nonce": "Sk+IWXokEEwLXu0SunCQ3gDdD6QCD5cBKqWaVHJdTiE=",
-      "code": "611613"
+      "nonce": "9Bq6HBFfP5J3/MIYE38683/VB0p8+lDAo5F6re7sf5c=",
+      "code": "275653"
     }
   ],
   "messages": {
     "hello": {
       "json": {
         "type": "hello",
-        "version": 1,
+        "version": 2,
         "pcId": "AmmtDXGh9SzLwHyvsmwsCQ==",
         "pcName": "PC-DE-TEST",
         "state": "locked",
         "nonce": "ixpGOPh64dwVcNjFnmxLd9UM8RAT/8+P7HHALG31q98="
       },
-      "frame": "AAAAnHsidHlwZSI6ImhlbGxvIiwidmVyc2lvbiI6MSwicGNJZCI6IkFtbXREWEdoOVN6THdIeXZzbXdzQ1E9PSIsInBjTmFtZSI6IlBDLURFLVRFU1QiLCJzdGF0ZSI6ImxvY2tlZCIsIm5vbmNlIjoiaXhwR09QaDY0ZHdWY05qRm5teExkOVVNOFJBVC84K1A3SEhBTEczMXE5OD0ifQ=="
+      "frame": "AAAAnHsidHlwZSI6ImhlbGxvIiwidmVyc2lvbiI6MiwicGNJZCI6IkFtbXREWEdoOVN6THdIeXZzbXdzQ1E9PSIsInBjTmFtZSI6IlBDLURFLVRFU1QiLCJzdGF0ZSI6ImxvY2tlZCIsIm5vbmNlIjoiaXhwR09QaDY0ZHdWY05qRm5teExkOVVNOFJBVC84K1A3SEhBTEczMXE5OD0ifQ=="
     },
     "unlock": {
       "json": {
@@ -52,14 +61,23 @@
       },
       "frame": "AAAAt3sidHlwZSI6InVubG9jayIsImtleUlkIjoibzB3TVgwNnBtbEtmS0VTUGFNUG9tOGpFUjQyNkYyUjhBOC9hYUNhclFFUT0iLCJzaWduYXR1cmUiOiJNRVVDSUIyUGtoOXFQTG5qSW9KQ093TTNKb0EvRTdBckQ4QjB1VXpDdnF5Z0tZZGxBaUVBM2FZKzVMOXVIWDU2a3BieXRicytOblYyL1hKWVpQVnRKTVNEK3AzbUlZST0ifQ=="
     },
+    "lock": {
+      "json": {
+        "type": "lock",
+        "keyId": "31O+gAEFvtlmMrh/3YCF09wq4UgspD/bm+kp0tVWOuk=",
+        "signature": "MEUCIQDp6shSOBJxbsT0jfWIRDdbcCm2570th0G9lJLgE8Y8JwIgfu+w7mHefn3duTJs605PEP0ut+jue8fgCk+4Yx2DeUA="
+      },
+      "frame": "AAAAtXsidHlwZSI6ImxvY2siLCJrZXlJZCI6IjMxTytnQUVGdnRsbU1yaC8zWUNGMDl3cTRVZ3NwRC9ibStrcDB0VldPdWs9Iiwic2lnbmF0dXJlIjoiTUVVQ0lRRHA2c2hTT0JKeGJzVDBqZldJUkRkYmNDbTI1NzB0aDBHOWxKTGdFOFk4SndJZ2Z1K3c3bUhlZm4zZHVUSnM2MDVQRVAwdXQranVlOGZnQ2srNFl4MkRlVUE9In0="
+    },
     "pair": {
       "json": {
         "type": "pair",
         "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9icBug4jUG9ptuHMl1YcgYZL7LjzdPvZ5a513ezn4t1OwKyxFr9CQnvYQbZV3lm+c+7ycpuGY6bpznFqJIc8JQ==",
+        "lockPublicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu74L2J+OJKMW+cHRWYlLdPr7AEB3TMAz6MVfQ4SIkKjABxInnsKf/gzd7aUPqW2IBt00YdEo0wJ0CVq/aiI5ow==",
         "phoneName": "Téléphone de test",
-        "signature": "MEYCIQCljyzRppkAOVomvjWC7/v6ts3Mv+Qeu/ciDFtU8RVCWgIhAI8GrcfsSCvLXIy2jRLG0eogS5GnYamr+F3uiT1UdPMs"
+        "signature": "MEYCIQCgH1pYBB71Vlsjtcnk2XfcRUN7+sgB8ddd7T4Yy2wXrAIhANOtzxXedyFDXgLFMEYkpclUWCtlVoje38E06xmh4CtO"
       },
-      "frame": "AAABK3sidHlwZSI6InBhaXIiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUU5aWNCdWc0alVHOXB0dUhNbDFZY2dZWkw3TGp6ZFB2WjVhNTEzZXpuNHQxT3dLeXhGcjlDUW52WVFiWlYzbG0rYys3eWNwdUdZNmJwem5GcUpJYzhKUT09IiwicGhvbmVOYW1lIjoiVMOpbMOpcGhvbmUgZGUgdGVzdCIsInNpZ25hdHVyZSI6Ik1FWUNJUUNsanl6UnBwa0FPVm9tdmpXQzcvdjZ0czNNditRZXUvY2lERnRVOFJWQ1dnSWhBSThHcmNmc1NDdkxYSXkyalJMRzBlb2dTNUduWWFtcitGM3VpVDFVZFBNcyJ9"
+      "frame": "AAABunsidHlwZSI6InBhaXIiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUU5aWNCdWc0alVHOXB0dUhNbDFZY2dZWkw3TGp6ZFB2WjVhNTEzZXpuNHQxT3dLeXhGcjlDUW52WVFiWlYzbG0rYys3eWNwdUdZNmJwem5GcUpJYzhKUT09IiwibG9ja1B1YmxpY0tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRXU3NEwySitPSktNVytjSFJXWWxMZFByN0FFQjNUTUF6Nk1WZlE0U0lrS2pBQnhJbm5zS2YvZ3pkN2FVUHFXMklCdDAwWWRFbzB3SjBDVnEvYWlJNW93PT0iLCJwaG9uZU5hbWUiOiJUw6lsw6lwaG9uZSBkZSB0ZXN0Iiwic2lnbmF0dXJlIjoiTUVZQ0lRQ2dIMXBZQkI3MVZsc2p0Y25rMlhmY1JVTjcrc2dCOGRkZDdUNFl5MndYckFJaEFOT3R6eFhlZHlGRFhnTEZNRVlrcGNsVVdDdGxWb2plMzhFMDZ4bWg0Q3RPIn0="
     },
     "resultAccepted": {
       "json": {

@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26) et 9 (essais 27 à 33), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26), 9 (essais 27 à 33), 12 et 13 (essais 34 à 39, puis 40 à 44), et 14 (essais 45 à 52), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -402,6 +402,152 @@ Seulement si un second compte administrateur existe.
 
 - **À faire** : WinLock lancé, double-cliquer sur `C:\Program Files\WinLock\Desinstaller.cmd` et répondre oui. Quitter WinLock quand le programme le demande, garder l'association. Réinstaller, déverrouiller une fois avec le téléphone, puis désinstaller en supprimant l'association.
 - **Attendu** : après la première, plus de dossier `C:\Program Files\WinLock` ni de tâche (`Get-ScheduledTask WinLock` échoue), et `%LOCALAPPDATA%\WinLock` intact ; l'association marche encore après la réinstallation. Après la seconde, ce dossier a disparu aussi. Aucun message d'erreur dans la fenêtre de commande.
+
+## Verrouillage par le téléphone et présence
+
+Deux apps à jour, puis **nouvelle association** (essai 11). Dans la même session PowerShell. Lire `Show-WinLockLog` après chaque essai : la ligne `Phone probe:` dit ce que Windows a répondu, sans adresse. **Noter chaque ligne nouvelle.**
+
+### 34. Verrouiller depuis le téléphone
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : « Verrouiller » sur le téléphone. Déverrouiller avec l'empreinte, verrouiller avec Ctrl+Alt+Maj+L, puis de nouveau « Verrouiller » si le téléphone le propose. Finir par l'empreinte.
+- **Attendu** : écran noir en moins de 5 s, sans empreinte ni message sur le PC. L'empreinte reste exigée pour déverrouiller. Journal : `Lock request genuine. State: Locked.`.
+- **Résultat** :
+
+### 35. Bluetooth du téléphone coupé
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : ne pas verrouiller. Vérifier dans le menu que « Verrouiller si le téléphone s'éloigne » est coché. Attendre 30 s, couper le Bluetooth du téléphone, chronométrer. Le remettre et déverrouiller avec l'empreinte.
+- **Attendu** : verrouillage en 30 à 45 s. Journal : `Phone probe: Answered`, `Phone probe: Missed (…)`, puis `Automatic lock: the phone is gone`. Si `Answered` ou `Inconclusive` reste affiché sans Bluetooth, la détection est à revoir : noter la ligne exacte.
+- **Résultat** :
+
+### 36. S'éloigner, puis coupure brève
+
+```powershell
+Start-WinLock 120
+```
+
+- **À faire** : attendre 30 s, couper le Bluetooth du téléphone 10 s, le remettre, travailler 2 min écran du téléphone éteint. Puis partir avec le téléphone à plus de 20 m pendant 1 min, et revenir.
+- **Attendu** : la coupure brève et l'attente ne verrouillent pas. Au retour, le PC est verrouillé ; l'empreinte le rouvre.
+- **Résultat** :
+
+### 37. Ouvrir avec le PIN, sans le téléphone
+
+```powershell
+Start-WinLock 120
+```
+
+- **À faire** : couper le Bluetooth du téléphone, verrouiller, sortir par Ctrl+Alt+Suppr et PIN. Attendre 90 s, téléphone toujours coupé. Écouter un casque Bluetooth pendant ce temps, si possible.
+- **Attendu** : le PC ne se reverrouille pas. Noter toute coupure du son : le PC continue d'appeler le téléphone toutes les 10 s.
+- **Résultat** :
+
+### 38. Bluetooth du PC coupé
+
+```powershell
+Start-WinLock 60
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\bluetooth-off-on.ps1 -DelaySeconds 40 -OffSeconds 60
+```
+
+- **À faire** : ne pas verrouiller, garder le téléphone à côté, attendre 2 min.
+- **Attendu** : aucun verrouillage. Journal : `Phone watch suspended`, puis `the phone answers` après le retour du Bluetooth.
+- **Résultat** :
+
+### 39. Réglage dans le menu
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : décocher le réglage, quitter, relancer : il doit rester décoché. Couper le Bluetooth du téléphone 1 min, le remettre, recocher. Avec une configuration sans association, survoler l'entrée grisée.
+- **Attendu** : aucun verrouillage tant que le réglage est décoché. L'entrée grisée explique pourquoi dans une info-bulle.
+- **Résultat** :
+
+## App et widget Android
+
+Lancer WinLock comme aux essais précédents avant chaque essai qui verrouille.
+
+### 40. Ancienne association
+
+- **À faire** : mettre les deux apps à jour depuis la version 0.1.0-rc.1 sans réassocier, déverrouiller, puis verrouiller depuis l'app.
+- **Attendu** : le déverrouillage marche. Le verrouillage affiche « Associez de nouveau ce PC pour pouvoir le verrouiller. »
+- **Résultat** :
+
+### 41. Nouvelle association
+
+- **À faire** : annuler une association, déverrouiller, puis réussir une association.
+- **Attendu** : après l'annulation, l'ancienne association marche encore. Ensuite, verrouillage et déverrouillage marchent.
+- **Résultat** :
+
+### 42. Verrouiller depuis l'app
+
+- **À faire** : PC ouvert, un appui sur « Verrouiller ».
+- **Attendu** : pas d'empreinte, PC verrouillé, le bouton devient « Déverrouiller ».
+- **Résultat** :
+
+### 43. PC déjà verrouillé
+
+- **À faire** : verrouiller avec le widget un PC déjà verrouillé.
+- **Attendu** : « Déjà verrouillé », sans erreur.
+- **Résultat** :
+
+### 44. Hors de portée
+
+- **À faire** : s'éloigner et ouvrir l'app, puis essayer le widget.
+- **Attendu** : « Déverrouiller », avec « Verrouiller » dessous. Le widget dit « PC injoignable », puis revient au nom du PC.
+- **Résultat** :
+
+### 45. Widget, app fermée
+
+- **À faire** : retirer l'app des récentes, attendre 5 min, puis appuyer sur « Verrouiller ».
+- **Attendu** : « Verrouillage… », « Verrouillé », puis le nom du PC.
+- **Résultat** :
+
+### 46. Appuis répétés
+
+- **À faire** : cinq appuis rapides sur « Verrouiller » du widget.
+- **Attendu** : un seul verrouillage.
+- **Résultat** :
+
+### 47. Verrouiller puis éteindre l'écran du téléphone
+
+- **À faire** : appuyer sur « Verrouiller » du widget, puis éteindre aussitôt l'écran.
+- **Attendu** : le PC se verrouille.
+- **Résultat** :
+
+### 48. Bluetooth coupé, puis autorisation retirée
+
+- **À faire** : verrouiller avec le widget, Bluetooth du téléphone coupé ; puis Bluetooth remis et autorisation « Appareils à proximité » retirée.
+- **Attendu** : « Bluetooth désactivé », puis « Autorisez le Bluetooth ». Un appui sur le texte ouvre l'app.
+- **Résultat** :
+
+### 49. Déverrouiller depuis le widget
+
+- **À faire** : PC verrouillé, « Déverrouiller » du widget. Recommencer en annulant l'empreinte.
+- **Attendu** : l'empreinte s'affiche sur l'accueil, puis un court résultat ; rien dans les récentes. L'annulation ferme tout.
+- **Résultat** :
+
+### 50. Redémarrage du téléphone et mise à jour de l'app
+
+- **À faire** : redémarrer le téléphone, essayer le widget ; puis mettre l'app à jour et recommencer.
+- **Attendu** : le widget garde le nom du PC et ses boutons marchent.
+- **Résultat** :
+
+### 51. Affichage du widget
+
+- **À faire** : aperçu dans le sélecteur, redimensionnement, paysage, police à 200 %.
+- **Attendu** : boutons entiers et lisibles.
+- **Résultat** :
+
+### 52. Widget sans association
+
+- **À faire** : ajouter le widget sur un téléphone sans PC associé.
+- **Attendu** : « Appuyez pour associer un PC » ouvre l'app.
 - **Résultat** :
 
 ## Reporté

@@ -9,6 +9,8 @@ internal sealed class EcdsaVerifier : ISignatureVerifier
     /// <summary>Runs before the check.</summary>
     public Action? DuringVerify { get; set; }
 
+    public bool IsUsable(ReadOnlySpan<byte> publicKey) => publicKey.Length == 91;
+
     public bool Verify(ReadOnlySpan<byte> publicKey, ReadOnlySpan<byte> payload, ReadOnlySpan<byte> signature)
     {
         DuringVerify?.Invoke();

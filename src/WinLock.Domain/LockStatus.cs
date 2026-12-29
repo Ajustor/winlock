@@ -12,7 +12,7 @@ public enum LockState
 
 public enum LockEvent
 {
-    /// <summary>The PC user asked for the lock.</summary>
+    /// <summary>The PC user or the phone asked for the lock, or the phone was lost.</summary>
     LockRequested,
 
     /// <summary>The signature of the paired phone was accepted.</summary>

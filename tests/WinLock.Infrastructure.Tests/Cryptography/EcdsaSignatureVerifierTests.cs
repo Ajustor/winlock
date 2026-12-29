@@ -14,6 +14,19 @@ public class EcdsaSignatureVerifierTests
     {
         Assert.True(_verifier.Verify(TestVectors.PublicKey, TestVectors.UnlockPayload, TestVectors.UnlockSignature));
         Assert.True(_verifier.Verify(TestVectors.PublicKey, TestVectors.PairPayload, TestVectors.PairSignature));
+        Assert.True(_verifier.Verify(TestVectors.LockPublicKey, TestVectors.LockPayload, TestVectors.LockSignature));
+        Assert.False(_verifier.Verify(TestVectors.PublicKey, TestVectors.LockPayload, TestVectors.LockSignature));
+    }
+
+    [Fact]
+    public void OnlyWhatCouldVerifyIsUsable()
+    {
+        Assert.True(_verifier.IsUsable(TestVectors.PublicKey));
+        Assert.True(_verifier.IsUsable(TestVectors.LockPublicKey));
+        Assert.False(_verifier.IsUsable([]));
+        Assert.False(_verifier.IsUsable(TestVectors.PublicKey.AsSpan(1)));
+        Assert.False(_verifier.IsUsable([.. TestVectors.PublicKey, 0]));
+        Assert.False(_verifier.IsUsable([.. TestVectors.PublicKey.AsSpan(0, 90), 0]));
     }
 
     [Fact]
