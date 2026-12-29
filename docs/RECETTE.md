@@ -1,0 +1,151 @@
+# Recette du verrou
+
+Essais physiques de la tâche 4, avec l'utilisateur. Critères visés : 1, 2 et 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+
+## Avant de commencer
+
+- Enregistrer les documents, brancher le secteur, mettre en pause les agents qui pilotent le bureau.
+- Dans PowerShell 7 **non élevé**, à la racine du dépôt :
+
+```powershell
+dotnet build src/WinLock.App
+function Start-WinLock([int]$Seconds) {
+    Start-Process "$PWD\src\WinLock.App\bin\Debug\net10.0-windows10.0.22621.0\WinLock.App.exe" -Verb RunAs -ArgumentList '--dev-release-after', $Seconds
+}
+function Show-WinLockLog { Get-Content "$env:LOCALAPPDATA\WinLock\logs\winlock.log" -Tail 25 }
+```
+
+- **Lancer** : `Start-WinLock` demande l'élévation (UAC), puis l'icône en cadenas apparaît.
+- **Verrouiller** : Ctrl+Alt+Maj+L, puis Entrée pour accepter l'avertissement « Aucun téléphone n'est associé ».
+- **Le délai part du premier verrouillage** et n'est jamais annulé : l'app s'arrête à son terme, même déverrouillée. Relancer `Start-WinLock` avant chaque essai ; s'il répond « déjà lancé », attendre la fin du délai ou choisir Quitter dans le menu.
+
+**Sorties de secours** : Ctrl+Alt+Suppr puis PIN ; sinon attendre la fin du compte à rebours affiché.
+
+Après chaque essai, lire `Show-WinLockLog`. Le journal donne des totaux, jamais les touches.
+
+## Essais
+
+Dans l'ordre. **Si l'essai 1 échoue, arrêter tout.**
+
+### 1. Raccourci, blocage et sortie par le PIN
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : ouvrir un Bloc-notes vide, y cliquer, verrouiller. Taper 10 lettres, faire 5 clics et un tour de molette. Puis Ctrl+Alt+Suppr, ne plus rien toucher, et saisir le PIN quand l'écran de verrouillage arrive.
+- **Attendu** : tous les moniteurs noirs ; sur le principal, l'heure, les deux phrases et le compte à rebours. Le vrai verrou arrive seul. Après le PIN, bureau normal, Bloc-notes vide, aucune touche coincée (essayer Maj, Ctrl, Alt et L). Journal : au moins 10 `key presses`, 5 `clicks`, `wheel steps` non nul, `Windows lock confirmed`, `Unlocked by Windows`.
+- **Résultat** :
+
+### 2. Libération automatique
+
+```powershell
+Start-WinLock 10
+```
+
+- **À faire** : verrouiller, ne rien toucher.
+- **Attendu** : au bout de 10 s, bureau normal et icône disparue. Le journal s'arrête sans `Stopped`.
+- **Résultat** :
+
+### 3. Win+L
+
+```powershell
+Start-WinLock 60
+```
+
+- **À faire** : sans verrouiller WinLock, Win+L, puis PIN. Ensuite verrouiller WinLock, Win+L, puis PIN.
+- **Attendu** : la première fois, aucun écran noir au retour. La seconde, vrai verrou Windows, puis bureau normal après le PIN. Noter si Win+L reste sans effet sous l'écran noir ; dans ce cas, sortir par Ctrl+Alt+Suppr.
+- **Résultat** :
+
+### 4. Invite UAC sous l'écran noir
+
+```powershell
+Start-WinLock 60
+Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', 'Start-Sleep 20; Start-Process cmd.exe -Verb RunAs'
+```
+
+- **À faire** : verrouiller dans les 15 s, puis attendre. Refuser l'invite si elle s'affiche. PIN.
+- **Attendu** : vrai verrou peu après la bascule, avec ou sans refus de l'invite. Autre issue à noter : l'invite reste en attente dans la barre des tâches, et l'écran noir tient jusqu'au délai.
+- **Résultat** :
+
+### 5. Fenêtre élevée au premier plan
+
+```powershell
+Start-WinLock 60
+Start-Process notepad.exe -Verb RunAs
+```
+
+- **À faire** : coller un long texte dans ce Bloc-notes élevé, y cliquer, verrouiller. Taper 10 lettres, faire 5 clics à des endroits différents et trois tours de molette. Sortir par Ctrl+Alt+Suppr et PIN.
+- **Attendu** : texte, curseur et défilement inchangés. Journal : au moins 10 `key presses`, 5 `clicks`, `wheel steps` non nul.
+- **Résultat** :
+
+### 6. Gestes du pavé tactile
+
+```powershell
+Start-WinLock 90
+```
+
+- **À faire** : ouvrir une longue page dans Chrome, noter sa position et son zoom, y placer le pointeur, verrouiller. Faire chaque geste du tableau, à 3 s d'intervalle. Sortir par Ctrl+Alt+Suppr et PIN.
+- **Attendu** : page, zoom, bureau virtuel et app au premier plan inchangés. Seuls les trois premiers gestes sont sûrs d'être bloqués ; pour les autres, le résultat décide de la parade.
+- **Résultat** :
+
+| Geste | Sans effet ? |
+|---|---|
+| Un doigt, tapotement, clic appuyé | |
+| Défilement à deux doigts | |
+| Pincement | |
+| Trois doigts, vers le haut puis de côté | |
+| Quatre doigts, de côté | |
+
+### 7. Notification au-dessus de l'écran noir
+
+Désactiver « Ne pas déranger ».
+
+```powershell
+Start-WinLock 60
+Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\tools\toast.ps1`"", '-DelaySeconds', '20'
+```
+
+- **À faire** : verrouiller dans les 15 s. Quand la notification arrive, tenter de cliquer dessus. Appuyer sur les touches de volume et de luminosité.
+- **Attendu** : la notification peut rester visible sur le noir, mais ne réagit pas aux clics. Noter ce qui est visible, dont les indicateurs de volume et de luminosité.
+- **Résultat** :
+
+### 8. Programme extérieur non élevé
+
+```powershell
+Start-WinLock 60
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\external-input.ps1 -DelaySeconds 20
+```
+
+- **À faire** : verrouiller dans les 15 s. Pendant la suite, taper des lettres et cliquer sans arrêt. Sortir par Ctrl+Alt+Suppr et PIN, 30 s après la commande au plus tôt.
+- **Attendu** : trois lignes `OK` dans le terminal (clic, saisie, capture), aucune lettre parasite. Journal : `simulated events` non nul.
+- **Résultat** :
+
+### 9. Moniteur débranché puis rebranché
+
+```powershell
+Start-WinLock 90
+```
+
+- **À faire** : verrouiller, débrancher l'écran externe, attendre 5 s, le rebrancher. Sortir par Ctrl+Alt+Suppr et PIN.
+- **Attendu** : l'écran rebranché redevient noir aussitôt, le texte reste sur le moniteur principal. Noter tout affichage du bureau, même bref. Un passage au vrai verrou est acceptable, à noter aussi.
+- **Résultat** :
+
+### 10. Menu et configuration illisible
+
+Avant l'association d'un téléphone seulement : l'essai remplace la configuration.
+
+```powershell
+Set-Content "$env:LOCALAPPDATA\WinLock\config.json" 'illisible'
+Start-WinLock 30
+```
+
+- **À faire** : répondre Non au message, relancer `Start-WinLock 30`, répondre Oui. Ouvrir le menu de l'icône, puis Quitter.
+- **Attendu** : Non ferme l'app sans toucher au fichier. Oui la démarre et laisse un `config.json.<date>.bak` à côté. Icône lisible sur la barre des tâches ; « Associer un téléphone » grisé ; Quitter retire l'icône.
+- **Résultat** :
+
+## Reporté
+
+- **Arrêt forcé de l'app ou du gardien** (critère 4) : tâche 5.
+- **30 min sans veille, secteur puis batterie** (critère 6) : tâche 8. L'essai dépasse les 120 s permises en développement, et la sonde de la tâche 5 peut modifier le résultat.
+- **Écran tactile, stylet, moniteurs de DPI différents** : pas de matériel sur ce PC.

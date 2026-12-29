@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinLock.Infrastructure.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />
   </ItemGroup>

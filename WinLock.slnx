@@ -7,12 +7,10 @@
     <Project Path="src/WinLock.Infrastructure/WinLock.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/WinLock.App.Tests/WinLock.App.Tests.csproj" />
     <Project Path="tests/WinLock.Application.Tests/WinLock.Application.Tests.csproj" />
     <Project Path="tests/WinLock.Architecture.Tests/WinLock.Architecture.Tests.csproj" />
     <Project Path="tests/WinLock.Domain.Tests/WinLock.Domain.Tests.csproj" />
     <Project Path="tests/WinLock.Infrastructure.Tests/WinLock.Infrastructure.Tests.csproj" />
-  </Folder>
-  <Folder Name="/spike/">
-    <Project Path="spike/WinLock.Spike/WinLock.Spike.csproj" />
   </Folder>
 </Solution>

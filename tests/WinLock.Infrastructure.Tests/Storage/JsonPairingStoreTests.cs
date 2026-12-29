@@ -165,6 +165,51 @@ public sealed class JsonPairingStoreTests : IDisposable
     }
 
     [Fact]
+    public void StartingOverKeepsTheCorruptFileAsideAndCreatesANewOne()
+    {
+        var now = new DateTimeOffset(2026, 12, 29, 11, 30, 5, TimeSpan.Zero);
+        var store = new JsonPairingStore(_path);
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+
+        foreach (var content in (string[])["first", "second"])
+        {
+            File.WriteAllText(_path, content);
+            Assert.Null(store.StartOver(now).Phone);
+        }
+
+        Assert.Equal("first", File.ReadAllText(_path + ".20261229-113005.bak"));
+        Assert.Equal("second", File.ReadAllText(_path + ".20261229-113005-2.bak"));
+        Assert.Null(store.Load().Phone);
+    }
+
+    [Fact]
+    public void StartingOverWithoutAFileCreatesIt()
+    {
+        var store = new JsonPairingStore(_path);
+
+        var state = store.StartOver(DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(state.PcId.Bytes, store.Load().PcId.Bytes);
+        AssertNoTemporaryFile();
+    }
+
+    [Fact]
+    public void StartingOverFailsWithoutLosingAFileThatCannotBeMoved()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        File.WriteAllText(_path, "corrupt");
+        var store = new JsonPairingStore(_path);
+
+        using (File.Open(_path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Throws<PairingStoreException>(() => store.StartOver(DateTimeOffset.UnixEpoch));
+        }
+
+        Assert.Equal("corrupt", File.ReadAllText(_path));
+        AssertNoTemporaryFile();
+    }
+
+    [Fact]
     public void FileIsReadableJson()
     {
         new JsonPairingStore(_path).SavePhone(TestVectors.Phone);

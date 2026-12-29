@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using WinLock.Application.Ports;
@@ -55,6 +56,41 @@ public sealed class JsonPairingStore : IPairingStore
                 return state;
             });
         }
+    }
+
+    /// <summary>
+    /// Sets the current file aside and starts over with a new <see cref="PcId"/> and no phone. For a
+    /// file that <see cref="Load"/> cannot use, and only if the user agrees.
+    /// </summary>
+    /// <param name="now">Used to name the backup.</param>
+    /// <exception cref="PairingStoreException">
+    /// The file could not be moved or created. If it was not moved, it is left untouched.
+    /// </exception>
+    public PairingState StartOver(DateTimeOffset now)
+    {
+        lock (_lock)
+        {
+            return Guard(() =>
+            {
+                if (File.Exists(_path))
+                {
+                    File.Move(_path, FindBackupPath(now), overwrite: false);
+                }
+
+                return LoadOrCreate();
+            });
+        }
+    }
+
+    private string FindBackupPath(DateTimeOffset now)
+    {
+        var path = string.Create(CultureInfo.InvariantCulture, $"{_path}.{now:yyyyMMdd-HHmmss}.bak");
+        for (var i = 2; File.Exists(path); i++)
+        {
+            path = string.Create(CultureInfo.InvariantCulture, $"{_path}.{now:yyyyMMdd-HHmmss}-{i}.bak");
+        }
+
+        return path;
     }
 
     private PairingState Guard(Func<PairingState> action)

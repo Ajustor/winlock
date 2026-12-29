@@ -3,9 +3,13 @@
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinLock.App.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../WinLock.Application/WinLock.Application.csproj" />
     <ProjectReference Include="../WinLock.Infrastructure/WinLock.Infrastructure.csproj" />

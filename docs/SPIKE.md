@@ -1,6 +1,6 @@
 # Validation technique de l'écran noir
 
-Tâche 2 de `docs/PLAN.md`. Prototype : `spike/WinLock.Spike`. Les cases « Résultat » se remplissent pendant les essais.
+Tâche 2 de `docs/PLAN.md`, terminée. Le prototype `spike/WinLock.Spike` a été supprimé en tâche 4 : les commandes ci-dessous restent comme trace. Les essais sans résultat sont repris pour l'app réelle dans `docs/RECETTE.md`.
 
 ## 1. Relevé de la machine
 
@@ -216,4 +216,4 @@ Acquis pour la suite :
 - vrai verrou redemandé jusqu'à confirmation ;
 - sonde souris à refaire avec un déplacement non nul.
 
-Reporté à la recette de la tâche 4 : b2, b3, molette et clics avec fenêtre élevée, gestes du pavé (e), notifications (f), agent externe avec l'app élevée, 30 min sans veille.
+Reporté à la recette de la tâche 4 (`docs/RECETTE.md`) : b2, b3, molette et clics avec fenêtre élevée, gestes du pavé (e), notifications (f), agent externe avec l'app élevée, 30 min sans veille.

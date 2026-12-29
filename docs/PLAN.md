@@ -25,7 +25,7 @@ Vérification : tests de la machine à états ; critères 1, 2, 5 et 6 avec l'ut
 
 ## [ ] 5. Gardien
 Tier : careful. Dépend de : 4.
-Surveillance mutuelle, battement, sonde des hooks.
+Surveillance mutuelle, battement, sonde des hooks. Le bureau `Default` ne prouve pas que la session est ouverte (mesuré) : se fier à l'état WTS.
 Vérification : critère 4, en tuant chaque process.
 
 ## [ ] 6. Serveur Bluetooth et association
@@ -33,7 +33,7 @@ Tier : careful. Dépend de : 3, 4.
 Serveur RFCOMM dans `Infrastructure`, dialogue d'association, branchement sur la machine à états. Résiste aux coupures de l'adaptateur et de la connexion. Délai maximal sur chaque lecture, réponse `malformedMessage` aux trames illisibles. N'accepter que des liaisons chiffrées et authentifiées.
 Vérification : tests avec un transport simulé, puis essai réel en tâche 8.
 
-## [ ] 7. App Android
+## [x] 7. App Android
 Tier : medium. Dépend de : 2, 3.
 Vérifier d'abord les plateformes et build-tools installés ; demander avant d'installer un paquet SDK. Projet Gradle avec wrapper, clef Keystore, invite biométrique, client RFCOMM, écran unique, packages `domain`, `data`, `ui`.
 Vérification : `gradlew assembleDebug` et tests unitaires sur `docs/test-vectors.json`.

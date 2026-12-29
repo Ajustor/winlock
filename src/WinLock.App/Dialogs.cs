@@ -1,0 +1,52 @@
+using WinLock.Infrastructure.Logging;
+
+namespace WinLock.App;
+
+/// <summary>Every message shown outside the black screen.</summary>
+internal static class Dialogs
+{
+    private const string Title = "WinLock";
+
+    public static void ShowInvalidArguments(string error) => Show(error, MessageBoxIcon.Error);
+
+    public static void ShowAlreadyRunning() => Show(
+        "WinLock est déjà lancé. Utilisez son icône dans la zone de notification.", MessageBoxIcon.Information);
+
+    public static void ShowStartFailure() => Show(
+        $"WinLock n'a pas pu démarrer.\n\nDétails dans le journal :\n{FileLog.DefaultDirectory}", MessageBoxIcon.Error);
+
+    public static void ShowUnexpectedError() => Show(
+        "Une erreur inattendue s'est produite. Quittez WinLock puis relancez-le.\n\n"
+        + $"Détails dans le journal :\n{FileLog.DefaultDirectory}",
+        MessageBoxIcon.Error);
+
+    public static void ShowShortcutUnavailable() => Show(
+        "Le raccourci Ctrl+Alt+Maj+L est déjà utilisé par un autre programme.\n\n"
+        + "Pour verrouiller, utilisez l'icône de WinLock dans la zone de notification.",
+        MessageBoxIcon.Warning);
+
+    /// <summary>Locking without a phone is allowed: only the Windows PIN will unlock.</summary>
+    public static bool ConfirmLockWithoutPhone() => Ask(
+        "Aucun téléphone n'est associé.\n\n"
+        + "Pour déverrouiller, il faudra faire Ctrl+Alt+Suppr, puis saisir votre PIN Windows.\n\n"
+        + "Verrouiller quand même ?",
+        MessageBoxDefaultButton.Button1);
+
+    public static bool ConfirmStartOver(string path) => Ask(
+        $"La configuration de WinLock est illisible :\n{path}\n\n"
+        + "Voulez-vous repartir de zéro ? Il faudra associer de nouveau votre téléphone. "
+        + "Le fichier actuel sera conservé à côté, avec la date et l'extension .bak.\n\n"
+        + "Si vous répondez Non, WinLock se ferme sans rien modifier.",
+        MessageBoxDefaultButton.Button2);
+
+    public static void ShowStartOverFailure(string path) => Show(
+        "La configuration n'a pas pu être remplacée. Vérifiez qu'aucun programme n'utilise ce fichier, "
+        + $"puis relancez WinLock :\n{path}",
+        MessageBoxIcon.Error);
+
+    private static void Show(string text, MessageBoxIcon icon) =>
+        MessageBox.Show(text, Title, MessageBoxButtons.OK, icon);
+
+    private static bool Ask(string text, MessageBoxDefaultButton defaultButton) =>
+        MessageBox.Show(text, Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, defaultButton) == DialogResult.Yes;
+}

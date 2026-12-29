@@ -2,11 +2,19 @@
 
 - `docs/SPEC.md` — comportement, sécurité, protocole, interface ; à lire avant toute tâche
 - `docs/PLAN.md` — tâches, dépendances, statut ; à mettre à jour après chaque acceptation
+- `android/` — app Android : un module Gradle, versions dans `gradle/libs.versions.toml`
+- `android/app/build.gradle.kts` — version, signature de release par variables d'environnement, chemin des vecteurs de test
+- `android/app/src/main/kotlin/fr/ajustor/winlock/WinLockApplication.kt` — composition des dépendances
+- `android/app/src/main/kotlin/fr/ajustor/winlock/domain/` — protocole, cas d'usage, ports, `Failure.kt` ; aucun import Android
+- `android/app/src/main/kotlin/fr/ajustor/winlock/data/` — Keystore, RFCOMM, PC associé
+- `android/app/src/main/kotlin/fr/ajustor/winlock/ui/` — écran unique, ViewModel, invite d'empreinte, textes des erreurs
+- `android/app/src/test/` — tests JVM sur `docs/test-vectors.json`, ports simulés dans `domain/Fakes.kt`
 - `docs/SPIKE.md` — validation technique : relevé de la machine, essais, décision
+- `docs/RECETTE.md` — essais physiques de l'app, à faire avec l'utilisateur : commandes, attendus, résultats
 - `docs/test-vectors.json` — clef de test, charges signées, codes et trames, communs aux tests .NET et Kotlin
 - `CLAUDE.md` — commandes et règles non évidentes
 - `.github/workflows/ci.yml` — build et tests à chaque push et pull request
-- `WinLock.slnx` — solution : `src/`, `tests/`, `spike/`
+- `WinLock.slnx` — solution : `src/`, `tests/`
 - `global.json` — version du SDK .NET
 - `Directory.Build.props` — réglages communs : nullable, analyseurs, avertissements en erreurs
 - `Directory.Packages.props` — versions des paquets NuGet, centralisées
@@ -14,19 +22,32 @@
 - `src/WinLock.Domain/Nonce.cs`, `PcId.cs`, `PairedPhone.cs` — défi d'une connexion, identité du PC, téléphone associé
 - `src/WinLock.Domain/FailureLimiter.cs` — blocage de 60 s après 5 signatures invalides
 - `src/WinLock.Domain/PairingWindow.cs`, `PairingCode.cs` — fenêtre d'association de 2 minutes, code à 6 chiffres
+- `src/WinLock.Domain/LockStatus.cs` — machine à états du verrou, avec l'attente de confirmation de Windows
 - `src/WinLock.Application/` — cas d'usage, protocole, ports
 - `src/WinLock.Application/Protocol/` — messages, JSON, encadrement, charges signées
 - `src/WinLock.Application/Ports/` — interfaces implémentées par l'infrastructure
+- `src/WinLock.Application/Locking/LockController.cs` — verrouiller, déverrouiller, anomalies, session Windows ; une seule file d'événements
 - `src/WinLock.Application/Unlocking/`, `Pairing/` — cas d'usage et leurs résultats
 - `src/WinLock.Infrastructure/` — implémentation des ports (Win32, WinRT, Bluetooth, stockage)
+- `src/WinLock.Infrastructure/Input/` — hooks clavier et souris : décision (`InputFilter`), thread dédié (`HookThread`)
+- `src/WinLock.Infrastructure/Session/` — notifications de session, bureau sécurisé, vrai verrou Windows et ses relances
+- `src/WinLock.Infrastructure/Power/PowerManager.cs` — anti-veille
+- `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, dans `%LOCALAPPDATA%\WinLock\logs`
 - `src/WinLock.Infrastructure/Cryptography/` — vérification ECDSA P-256, contrôle de la clef publique
 - `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId` et téléphone associé
-- `src/WinLock.App/` — exécutable WinForms : tray, écran noir, composition
-- `src/WinLock.App/app.manifest` — compatibilité Windows 10/11 et `asInvoker` ; le DPI se règle dans le `.csproj`
+- `src/WinLock.App/` — exécutable WinForms élevé
+- `src/WinLock.App/Program.cs` — composition des dépendances, instance unique, lecture de la configuration
+- `src/WinLock.App/Dialogs.cs` — tous les messages affichés hors de l'écran noir
+- `src/WinLock.App/Startup/` — options, libération automatique de développement, erreurs imprévues
+- `src/WinLock.App/Overlay/` — écran noir : fenêtres, textes, moniteurs
+- `src/WinLock.App/Tray/` — icône, menu, raccourci global
+- `src/WinLock.App/app.manifest` — compatibilité Windows 10/11 et `requireAdministrator` ; le DPI se règle dans le `.csproj`
 - `src/WinLock.Guardian/` — exécutable sans interface : surveillance de l'app
 - `tests/WinLock.Domain.Tests/` — tests du domaine
 - `tests/WinLock.Application.Tests/` — tests des cas d'usage, ports simulés
-- `tests/WinLock.Infrastructure.Tests/` — cryptographie et stockage réels, dans un dossier temporaire
+- `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels ; jamais de hook ni de verrou
+- `tests/WinLock.App.Tests/` — options, textes, icône ; ne lancent jamais l'app
 - `tests/Shared/` — horloge simulée et lecture de `docs/test-vectors.json`, liées dans les projets de tests
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
-- `spike/WinLock.Spike/` — prototype jetable de la validation technique, hors architecture
+- `tools/toast.ps1` — recette : notification Windows différée
+- `tools/external-input.ps1` — recette : clic, saisie et capture par un programme extérieur non élevé

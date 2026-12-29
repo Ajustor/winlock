@@ -39,7 +39,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 | `src/WinLock.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
 
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
-- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
+- Ports déclarés dans `Application` : `ILockScreen`, `IInputBlocker`, `IWindowsSession`, `IPowerManager`, `IPhoneTransport`, `ISignatureVerifier`, `IPairingStore`, `IGuardianLink`, `IEventLog`. L'horloge est `TimeProvider`. Un port n'est créé que lorsqu'un cas d'usage s'en sert.
 - `ILockScreen` est implémenté dans `App` ; les autres dans `Infrastructure`.
 - Tests : `tests/WinLock.Domain.Tests`, `tests/WinLock.Application.Tests` (ports simulés), `tests/WinLock.Infrastructure.Tests` (cryptographie et stockage réels), `tests/WinLock.Architecture.Tests` (sens des dépendances).
 - `spike/` : prototype jetable de la validation, hors architecture, supprimé ensuite.
@@ -48,6 +48,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 ### États
 
 - `Unlocked` → `Locked` (écran noir) → `Unlocked` par signature valide.
+- `Unlocked` → `WindowsLocked`, sans écran noir ni blocage, quand Windows se verrouille de lui-même (Win+L) : le téléphone voit ainsi l'état réel.
 - `Locked` → `WindowsLocked` (vrai verrou) sur anomalie → `Unlocked` quand Windows signale l'ouverture de session (PIN ou biométrie).
 
 L'écran noir reste affiché dans `WindowsLocked` et n'est retiré que sur `WTS_SESSION_UNLOCK`. Le vrai verrou est redemandé toutes les 500 ms jusqu'à sa confirmation (`WTS_SESSION_LOCK`) : un appel fait pendant le bureau sécurisé est accepté mais peut rester sans effet. Jusqu'à la confirmation, l'écran noir et le blocage restent actifs. Une fois le verrou confirmé, les entrées physiques passent de nouveau, car Windows protège la session et l'utilisateur doit pouvoir saisir son PIN. Une signature du téléphone reçue dans cet état est refusée : elle ne peut pas ouvrir Windows.
@@ -81,7 +82,7 @@ L'app et le gardien se surveillent par canal nommé, avec un battement par secon
 
 ### Énergie
 
-`SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)` pendant `Locked`, relâché ensuite. Comportement sur batterie à vérifier (machine Modern Standby S0). Une politique d'entreprise d'inactivité peut imposer le vrai verrou : à constater pendant la validation.
+`SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)` dès le verrouillage et jusqu'au déverrouillage, y compris dans `WindowsLocked` après une anomalie : les agents doivent continuer si quelqu'un tente Ctrl+Alt+Suppr. Aucun effet si l'utilisateur fait Win+L sans avoir verrouillé avec WinLock. Comportement sur batterie à vérifier (machine Modern Standby S0). Une politique d'entreprise d'inactivité peut imposer le vrai verrou : à constater pendant la validation.
 
 ## Sécurité du déverrouillage
 
@@ -126,6 +127,7 @@ Précisions :
 | `notPaired` | Aucun téléphone associé au PC |
 | `unknownKey` | `keyId` différent de celui du téléphone associé |
 | `invalidSignature` | Signature ou clef publique invalide |
+| `notLocked` | Signature valide, mais le PC n'est pas en `Locked` : rien à déverrouiller, ou Windows attend le PIN |
 | `pairingClosed` | Fenêtre d'association fermée, expirée ou déjà occupée par une autre demande |
 | `pairingRejected` | Refus de l'utilisateur sur le PC |
 | `internalError` | Erreur du PC, par exemple configuration illisible |
@@ -139,6 +141,7 @@ Possible uniquement en `Unlocked`, après l'action « Associer un téléphone »
 - **Code** : les 4 premiers octets du SHA-256, lus comme entier non signé big-endian, modulo 1 000 000, complétés à gauche par des zéros sur 6 chiffres.
 - Le PC vérifie la signature avant d'afficher le code. Le nonce est contrôlé à la réception de `pair` : la confirmation peut dépasser 30 s, mais pas la fin des 2 minutes.
 - Une seule demande de confirmation à la fois. L'acceptation ou le refus de l'utilisateur ferme la fenêtre d'association ; une signature invalide ou une connexion coupée la laisse ouverte.
+- **Limite** : si la réponse du PC se perd juste après son acceptation, le téléphone et le PC ne gardent pas la même clef. Il faut refaire l'association ; le PIN Windows reste utilisable.
 - **Limite** : un code à 6 chiffres sans engagement préalable ne protège pas seul contre un intermédiaire actif. La protection vient de l'appairage Bluetooth authentifié par Windows, exigé avant l'association.
 
 ## Interface

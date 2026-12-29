@@ -3,6 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WinLock.Application.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../WinLock.Domain/WinLock.Domain.csproj" />
   </ItemGroup>
 </Project>

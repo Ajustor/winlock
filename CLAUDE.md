@@ -10,7 +10,7 @@ Verrou d'écran Windows laissant tourner les agents, ouvert par empreinte Androi
 
 ## Règles
 
-- **Ne jamais lancer l'app ou le spike sans `--dev-release-after <s>` (120 max)** : ils bloquent la session réelle de l'utilisateur. Prévenir avant tout lancement.
+- **Ne jamais lancer l'app sans `--dev-release-after <s>` (120 max)** : elle bloque la session réelle de l'utilisateur. Prévenir avant tout lancement.
 - En cas d'erreur en état verrouillé : appeler `LockWorkStation`, jamais libérer l'écran.
 - Seules les entrées sans drapeau `INJECTED` sont bloquées ; les agents dépendent des autres.
 - Aucun travail bloquant dans un callback de hook : Windows le retire en silence.
@@ -20,4 +20,4 @@ Verrou d'écran Windows laissant tourner les agents, ouvert par empreinte Androi
 
 ## Repères
 
-`docs/SPEC.md` (décisions) · `docs/PLAN.md` (tâches) · `filemap.md` (navigation)
+`docs/SPEC.md` (décisions) · `docs/PLAN.md` (tâches) · `docs/RECETTE.md` (essais physiques) · `filemap.md` (navigation)
