@@ -73,7 +73,7 @@ Dans l'ordre. **Si (a) échoue, arrêter tout.** Les actions sont comptées pour
 - **À faire** : dès l'écran noir, Ctrl+Alt+Suppr, « Verrouiller », puis PIN.
 - **Attendu** : écran noir sur les deux moniteurs, texte sur le principal seulement. L'écran sécurisé s'affiche et répond au clavier et à la souris. Après le PIN, bureau normal et code 0. Journal : bureau d'entrée `Default -> …`, `WTS_SESSION_LOCK`, `WTS_SESSION_UNLOCK`, « sortie propre ». Si les 20 s expirent pendant la manœuvre : code 3, essai valable tant que l'écran sécurisé et le PIN ont répondu.
 - **Contrôle de la sonde** : aucune ligne `SONDE` avant Ctrl+Alt+Suppr. S'il y en a une par seconde, la sonde est à revoir avant la tâche 5 ; les autres essais restent valables.
-- **Résultat** :
+- **Résultat** : **réussi**, 29/12/2026. Écran sécurisé et PIN utilisables, `WTS_SESSION_LOCK` puis `WTS_SESSION_UNLOCK`, sortie propre. Sonde : le hook souris ne voit jamais le déplacement nul (15 fois sur 15) alors qu'il bloque bien les vrais déplacements. **Fausse alarme : autre événement souris à trouver pour la tâche 5.** Le hook clavier voit la sonde. Observé en plus : Gestionnaire des tâches (élevé) ouvert depuis Ctrl+Alt+Suppr ; la sonde clavier n'a alors plus été vue (une mesure). Indice que l'élévation est nécessaire, et `--lock-on-switch` indispensable.
 
 ### (b) `LockWorkStation` pendant la bascule
 
@@ -117,7 +117,7 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile','-Co
 - **À faire** : ne rien toucher pendant 15 s. Ensuite, compter : 10 frappes de lettres, 5 clics, un tour de molette, quelques déplacements de souris, une pression sur la touche Windows.
 - **Attendu** : six lignes `ESSAI OK` (WindowFromPoint, clic, saisie, trois captures). `BILAN` : au moins 11 relâchements clavier bloqués (10 lettres et la touche Windows), 5 clics bloqués, molette bloquée. Le curseur ne bouge pas. Après la libération, aucune lettre dans le terminal et aucune touche coincée : appuyer sur Maj, Ctrl, Alt et Windows pour le vérifier.
 - **Limite** : l'essai simule depuis le process qui possède l'écran noir. Seul (g) prouve le cas d'un outil externe.
-- **Résultat** :
+- **Résultat** : **réussi**, 29/12/2026. Six `ESSAI OK` : clic, saisie 9/9, captures BitBlt et DXGI sans zone noire. 17 appuis clavier, 1 clic et 83 déplacements physiques bloqués ; aucun effet constaté par l'utilisateur. Molette non mesurée (aucun événement reçu) : à refaire en (d) ou (e).
 
 ### (d) Fenêtre élevée au premier plan
 
