@@ -7,10 +7,10 @@ Tier : light. Dépend de : rien.
 Solution .NET 10 selon la section Architecture de la spec : `Domain`, `Application`, `Infrastructure`, `App`, `Guardian`, les trois projets de tests xUnit et `spike/`. Tests du sens des dépendances. Analyseurs activés, avertissements en erreurs. Aucun comportement.
 Vérification : `dotnet build` et `dotnet test` passent.
 
-## [ ] 2. Validation technique de l'écran noir (go / no-go)
+## [x] 2. Validation technique de l'écran noir (go / no-go)
 Tier : heavy. Dépend de : 1.
 Prototype dans `spike/` : écran noir, hooks, détection du bureau sécurisé, anti-veille, libération automatique obligatoire. Ordre des essais : (a) sortie Ctrl+Alt+Suppr → PIN ; (b) `LockWorkStation` pendant une bascule de bureau ; (c) clic, saisie et capture simulés ; (d) fenêtre élevée au premier plan ; (e) tactile et gestes du pavé ; (f) notifications au-dessus de l'écran noir. Résultats dans `docs/SPIKE.md`.
-Vérification : essais physiques faits avec l'utilisateur, puis essai avec Claude computer use et Chrome visible.
+Vérification : essais physiques faits avec l'utilisateur, puis essai avec un agent externe et Chrome visible. Résultat : go.
 **Si (c) échoue avec les vrais outils : arrêt et retour vers l'utilisateur** (alternative : agents dans une VM ou une session séparée, vrai Win+L sur l'hôte).
 
 ## [x] 3. Protocole et cryptographie
@@ -21,7 +21,7 @@ Vérification : tests unitaires, dont rejeu, expiration, mauvaise clef, message 
 ## [ ] 4. Verrou complet
 Tier : careful. Dépend de : 2.
 Machine à états dans `Domain`, cas d'usage dans `Application`, blocage, session et anti-veille dans `Infrastructure`, écran noir, tray et raccourci dans `App`, selon les conclusions de `docs/SPIKE.md`. Suppression de `spike/`. Fermer `PairingWindow` à tout verrouillage et refuser de l'ouvrir hors `Unlocked`. Lire la configuration au démarrage et afficher clairement une erreur si elle est illisible, avec une action pour repartir de zéro après confirmation.
-Vérification : tests de la machine à états ; critères 1, 2, 5 et 6 avec l'utilisateur.
+Vérification : tests de la machine à états ; critères 1, 2, 5 et 6 avec l'utilisateur, plus les essais reportés dans `docs/SPIKE.md`.
 
 ## [ ] 5. Gardien
 Tier : careful. Dépend de : 4.
@@ -44,7 +44,7 @@ Vérification : tous les critères de « Définition de terminé ».
 
 ## [ ] 9. Installation et mode d'emploi
 Tier : medium. Dépend de : 8.
-Publication Release, script d'installation et de désinstallation (tâche planifiée si l'élévation est nécessaire), README court. Pas de trimming : le JSON utilise la réflexion.
+Publication Release, script d'installation et de désinstallation (Program Files, tâche planifiée élevée), README court. Pas de trimming : le JSON utilise la réflexion.
 Vérification : installation, redémarrage, verrouillage, désinstallation propre.
 
 ## [x] 10. CI : build et tests

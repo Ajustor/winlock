@@ -85,7 +85,7 @@ Dans l'ordre. **Si (a) échoue, arrêter tout.** Les actions sont comptées pour
 
 - **À faire** : Ctrl+Alt+Suppr, puis attendre 5 s sans rien toucher. Si rien ne se passe, Échap. PIN ensuite.
 - **Attendu** : l'écran de verrouillage arrive seul. Journal : « Verrou Windows confirmé N ms après la bascule, X appel(s) ». Noter N, X, et si le verrou n'est venu qu'après Échap.
-- **Résultat** :
+- **Résultat** : **réussi**, 29/12/2026. Verrou confirmé 727 ms après la bascule, en 2 appels : le premier, fait pendant le bureau sécurisé, est accepté sans effet visible ; le second, au retour sur `Default`, verrouille. La répétition est nécessaire.
 
 **b2, invite UAC**
 
@@ -136,7 +136,7 @@ Start-Sleep 8; & $spike --dev-release-after 30; Show-SpikeLog
 **d2, prototype élevé** : ouvrir un terminal administrateur à la racine du dépôt, y redéfinir `$spike` et `Show-SpikeLog`, puis relancer la commande de d1 avec les mêmes gestes.
 
 - **Attendu** : Bloc-notes vide, 10 relâchements et 5 clics bloqués, aucune ligne `SONDE`.
-- **Résultat** :
+- **Résultat** : **réussi pour le clavier**, 29/12/2026 : Bloc-notes élevé au premier plan, 49 appuis physiques sur 49 bloqués, sonde clavier toujours vue. Aucun clic ni tour de molette reçu pendant l'essai : à mesurer à la recette de la tâche 4.
 
 ### (e) Pavé tactile
 
@@ -198,7 +198,7 @@ Ouvrir un Bloc-notes ordinaire et une fenêtre Chrome. Donner la consigne à Cla
 
 - **Si 120 s ne suffisent pas** : couper la consigne en deux essais.
 - **En cas d'échec** : relever le message exact. Première piste : l'outil demande à Windows quelle fenêtre est sous le pointeur ou au premier plan, et pourrait prendre l'écran noir pour une app non autorisée. Refaire la même consigne sans le prototype, pour écarter un problème propre à l'outil. Chrome piloté par une extension ou par DevTools n'utilise pas forcément les entrées Windows : noter l'outil employé.
-- **Résultat** : **partiel**, 29/12/2026, prototype non élevé. Un process externe (PowerShell, `SendInput`) a, sous l'écran noir : capturé le bureau et une fenêtre Chrome sans zone noire ; cliqué et tapé dans le Bloc-notes (fichier enregistré relu : « essai winlock ») ; cliqué un bouton dans un Chrome visible. Même essai : 35 appuis clavier physiques bloqués. **Restent à faire** : Claude Desktop computer use lui-même, et le même essai avec le prototype élevé.
+- **Résultat** : **partiel**, 29/12/2026, prototype non élevé. Un process externe (PowerShell, `SendInput`) a, sous l'écran noir : capturé le bureau et une fenêtre Chrome sans zone noire ; cliqué et tapé dans le Bloc-notes (fichier enregistré relu : « essai winlock ») ; cliqué un bouton dans un Chrome visible. Même essai : 35 appuis clavier physiques bloqués. Computer use retiré du périmètre par l'utilisateur (agents : Claude Code et Chrome). Même essai avec l'app élevée : à la recette de la tâche 4.
 
 ## 5. Non couvert par ces essais
 
@@ -209,3 +209,11 @@ Ouvrir un Bloc-notes ordinaire et une fenêtre Chrome. Donner la consigne à Cla
 
 ## 6. Décision
 
+**GO**, 29/12/2026. L'écran noir bloque les entrées physiques et laisse agir les programmes externes.
+
+Acquis pour la suite :
+- app élevée ; d1 (non élevé) n'a pas été mené, le choix de l'élévation repose sur la documentation, l'indice relevé en (a) et le succès de d2 ;
+- vrai verrou redemandé jusqu'à confirmation ;
+- sonde souris à refaire avec un déplacement non nul.
+
+Reporté à la recette de la tâche 4 : b2, b3, molette et clics avec fenêtre élevée, gestes du pavé (e), notifications (f), agent externe avec l'app élevée, 30 min sans veille.

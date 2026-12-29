@@ -7,7 +7,7 @@ Rendre le PC inutilisable par une personne présente devant lui, sans arrêter l
 ## Objectifs
 
 - Écran noir sur tous les moniteurs. Clavier, souris, pavé tactile et écran tactile physiques inopérants.
-- Claude computer use et Chrome visible continuent de fonctionner (clics, saisie, captures).
+- Les agents continuent de fonctionner : Claude Code en terminal, Chrome visible, et tout programme qui simule clics et saisie ou capture l'écran.
 - Pas de veille automatique ni d'extinction d'écran pendant le verrouillage.
 - Déverrouillage sans réseau, par un geste volontaire.
 - Au moindre doute, passage au vrai verrou Windows (« fail closed »).
@@ -16,6 +16,7 @@ Rendre le PC inutilisable par une personne présente devant lui, sans arrêter l
 
 - Résister à un attaquant compétent disposant de temps ou de matériel (périphérique USB malveillant, démontage, redémarrage).
 - Remplacer l'écran de connexion Windows (credential provider).
+- Garantir le fonctionnement de Claude Desktop computer use : non utilisé, non testé.
 - Déverrouillage automatique par proximité, iOS, plusieurs PC, publication sur le Play Store.
 - Modifier la fermeture du capot ou le bouton d'alimentation : les réglages Windows s'appliquent, une mise en veille par ce biais suspend les agents.
 
@@ -23,7 +24,7 @@ Rendre le PC inutilisable par une personne présente devant lui, sans arrêter l
 
 - PC : C#, .NET 10, `net10.0-windows10.0.22621.0`, WinForms, P/Invoke, tests xUnit. Windows 11.
 - Téléphone : Kotlin, Android 12 minimum (minSdk 31), Jetpack Compose, `androidx.biometric`, Gradle wrapper versionné.
-- Liaison : Bluetooth classique RFCOMM. Le PC est serveur, le téléphone se connecte.
+- Liaison : Bluetooth classique RFCOMM. Le PC est serveur, le téléphone se connecte. UUID du service : `7c1f0b5e-3a64-4d0e-9b57-52a1c8e6d94f`.
 
 ## Architecture
 
@@ -49,7 +50,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 - `Unlocked` → `Locked` (écran noir) → `Unlocked` par signature valide.
 - `Locked` → `WindowsLocked` (vrai verrou) sur anomalie → `Unlocked` quand Windows signale l'ouverture de session (PIN ou biométrie).
 
-L'écran noir reste affiché dans `WindowsLocked` et n'est retiré que sur `WTS_SESSION_UNLOCK`. Si le vrai verrou est demandé mais non confirmé (`WTS_SESSION_LOCK`) sous 2 s, la demande est répétée ; l'écran noir et le blocage restent actifs.
+L'écran noir reste affiché dans `WindowsLocked` et n'est retiré que sur `WTS_SESSION_UNLOCK`. Le vrai verrou est redemandé toutes les 500 ms jusqu'à sa confirmation (`WTS_SESSION_LOCK`) : un appel fait pendant le bureau sécurisé est accepté mais peut rester sans effet. Jusqu'à la confirmation, l'écran noir et le blocage restent actifs. Une fois le verrou confirmé, les entrées physiques passent de nouveau, car Windows protège la session et l'utilisateur doit pouvoir saisir son PIN. Une signature du téléphone reçue dans cet état est refusée : elle ne peut pas ouvrir Windows.
 
 ### Écran noir
 
@@ -63,14 +64,15 @@ L'écran noir reste affiché dans `WindowsLocked` et n'est retiré que sur `WTS_
 - Hooks bas niveau `WH_KEYBOARD_LL` et `WH_MOUSE_LL` : les entrées sans drapeau `INJECTED` sont supprimées, les entrées simulées passent. Conséquence assumée : tout logiciel déjà lancé qui simule des entrées passe aussi.
 - Les hooks tournent sur un thread dédié, sans travail bloquant.
 - Le tactile et les gestes du pavé de précision peuvent échapper aux hooks. Ils sont détectés par Raw Input ; la parade (suppression ou vrai verrou) est fixée par la validation technique.
-- Une fenêtre élevée au premier plan peut échapper aux hooks d'un process non élevé. Si c'est confirmé, l'app tourne élevée, lancée par une tâche planifiée.
+- L'app tourne élevée (`requireAdministrator`), pour que les hooks agissent aussi quand une fenêtre élevée a le premier plan. À l'installation, une tâche planifiée la lance sans invite UAC. Les binaires sont alors sous Program Files : un dossier modifiable sans droits admin offrirait une élévation à n'importe quel programme.
+- La souris synthétisée par Windows à partir du tactile est bloquée même si elle est marquée `INJECTED`.
 
 ### Passage au vrai verrou (`LockWorkStation`)
 
 Déclencheurs :
 - bascule vers le bureau sécurisé : Ctrl+Alt+Suppr **ou invite UAC**, traités pareil. Un agent qui déclenche une invite UAC coupe donc le pilotage du bureau ;
 - app ou gardien arrêté ;
-- hooks muets : l'app injecte régulièrement un événement neutre marqué et vérifie que son hook le voit ;
+- hooks muets : l'app injecte régulièrement un événement neutre marqué et vérifie que son hook le voit. Souris : déplacement d'au moins 1 pixel, supprimé par le hook, car Windows ne transmet pas un déplacement nul ;
 - échec d'affichage de l'écran noir ou d'installation des hooks au verrouillage.
 
 ### Gardien
@@ -151,15 +153,15 @@ Sans téléphone associé, le verrouillage reste possible après un avertissemen
 ## Sûreté du développement
 
 L'app bloque la session réelle de l'utilisateur.
-- `--dev-release-after <s>` (1 à 120) libère tout automatiquement, par un minuteur indépendant du thread d'interface.
-- Les builds Debug et le spike refusent de démarrer sans cette option.
+- `--dev-release-after <s>` (1 à 120) libère tout automatiquement, `s` secondes après chaque verrouillage, par un thread indépendant qui tue le process.
+- Les builds Debug refusent de démarrer sans cette option ; les builds Release la refusent, car elle ouvrirait le verrou.
 - La sortie de secours Ctrl+Alt+Suppr → PIN est prouvée avant tout autre essai.
 - Aucun lancement interactif sans prévenir l'utilisateur.
 
 ## Définition de terminé (MVP)
 
 1. Verrouillé, aucune entrée physique n'atteint une application, y compris avec une fenêtre élevée au premier plan.
-2. Claude computer use et Chrome visible réalisent un clic, une saisie et une capture à travers l'écran noir.
+2. Un programme externe non élevé réalise un clic, une saisie et une capture à travers l'écran noir, dans une application ordinaire et dans Chrome visible.
 3. L'empreinte sur le téléphone déverrouille en moins de 5 s, Wi-Fi coupé.
 4. Tuer l'app ou le gardien déclenche le vrai verrou en moins de 5 s.
 5. Ctrl+Alt+Suppr déclenche le vrai verrou ; le PIN rend ensuite un bureau normal.
