@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WinLock</string>
+
+    <!-- Main screen -->
+    <string name="unlock">Déverrouiller</string>
+    <string name="pair_another_pc">Associer un autre PC</string>
+    <string name="refresh">Actualiser l’état du PC</string>
+    <string name="operation_in_progress">Opération en cours</string>
+
+    <!-- State of the PC -->
+    <string name="status_unknown">État inconnu</string>
+    <string name="status_checking">Vérification…</string>
+    <string name="status_unlocked">Déverrouillé</string>
+    <string name="status_locked">Verrouillé</string>
+    <string name="status_windows_locked">Windows est verrouillé. Utilisez votre PIN sur le PC.</string>
+    <string name="status_out_of_range">Hors de portée</string>
+
+    <!-- Pairing -->
+    <string name="pair_title">Associer un PC</string>
+    <string name="pair_explanation">Déverrouillez votre PC avec votre empreinte, en Bluetooth. Sur le PC, choisissez « Associer un téléphone » dans le menu de WinLock, puis sélectionnez ce PC ci-dessous.</string>
+    <string name="pair_this_pc">Associer ce PC</string>
+    <string name="allow_bluetooth">Autoriser le Bluetooth</string>
+    <string name="no_bonded_device">Aucun appareil appairé. Appairez d’abord le PC dans les paramètres Bluetooth d’Android, puis revenez ici.</string>
+    <string name="code_instructions">Vérifiez que ce code est aussi affiché sur le PC, puis confirmez sur le PC.</string>
+    <string name="code_description">Code d’association : %1$s</string>
+    <string name="default_phone_name">Téléphone Android</string>
+
+    <!-- Fingerprint prompt -->
+    <string name="prompt_unlock_title">Déverrouiller le PC</string>
+    <string name="prompt_pair_title">Associer le PC</string>
+    <string name="prompt_cancel">Annuler</string>
+
+    <!-- Results -->
+    <string name="notice_unlocked">PC déverrouillé.</string>
+    <string name="notice_paired">PC associé. Vous pouvez maintenant le déverrouiller avec votre empreinte.</string>
+
+    <!-- Errors: what happened, then what to do -->
+    <string name="error_bluetooth_unsupported">Ce téléphone n’a pas de Bluetooth. Utilisez votre PIN Windows sur le PC.</string>
+    <string name="error_bluetooth_off">Bluetooth désactivé. Activez-le pour déverrouiller.</string>
+    <string name="error_bluetooth_permission">Accès Bluetooth refusé. Autorisez « Appareils à proximité » pour WinLock dans les paramètres Android.</string>
+    <string name="error_pc_not_bonded">Ce PC n’est plus appairé. Appairez-le dans les paramètres Bluetooth d’Android, puis réessayez.</string>
+    <string name="error_pc_unreachable">PC injoignable. Rapprochez-vous et vérifiez que WinLock est ouvert sur le PC, puis réessayez.</string>
+    <string name="error_connection_lost">Connexion interrompue. Rapprochez-vous du PC, puis réessayez.</string>
+    <string name="error_pc_timeout">Le PC ne répond pas. Vérifiez que WinLock est ouvert sur le PC, puis réessayez.</string>
+    <string name="error_unreadable_answer">Réponse du PC illisible. Mettez à jour WinLock sur le PC et sur le téléphone.</string>
+    <string name="error_unsupported_version">Versions incompatibles. Mettez à jour WinLock sur le PC et sur le téléphone.</string>
+    <string name="error_wrong_pc">Le PC qui répond n’est pas celui qui est associé. Appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_pc_not_unlocked">Le PC est verrouillé. Déverrouillez-le, puis recommencez l’association.</string>
+    <string name="error_fingerprint_cancelled">Empreinte annulée. Appuyez de nouveau sur le bouton pour réessayer.</string>
+    <string name="error_fingerprint_not_enrolled">Aucune empreinte enregistrée. Ajoutez-en une dans les paramètres de sécurité d’Android, puis réessayez.</string>
+    <string name="error_fingerprint_unavailable">Lecteur d’empreintes indisponible. Réessayez plus tard ou utilisez votre PIN Windows sur le PC.</string>
+    <string name="error_fingerprint_locked_out">Trop d’essais. Attendez 30 secondes, puis réessayez.</string>
+    <string name="error_fingerprint_locked_out_permanently">Lecteur d’empreintes bloqué. Verrouillez le téléphone, déverrouillez-le avec son code, puis réessayez.</string>
+    <string name="error_key_invalidated">Vos empreintes ont changé : la clef de ce téléphone n’est plus valable. Appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_key_unavailable">La clef du téléphone n’a pas pu être utilisée. Réessayez ; si l’erreur persiste, appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_storage_failed">L’association n’a pas pu être enregistrée. Libérez de l’espace sur le téléphone, puis recommencez.</string>
+    <string name="error_refused_malformed">Demande incomprise par le PC. Mettez à jour WinLock sur le PC et sur le téléphone.</string>
+    <string name="error_refused_nonce">Délai dépassé. Réessayez.</string>
+    <string name="error_refused_too_many_failures">Trop de tentatives refusées. Attendez une minute, puis réessayez.</string>
+    <string name="error_refused_not_paired">Le PC n’a plus de téléphone associé. Appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_refused_unknown_key">Le PC est associé à un autre téléphone. Appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_refused_signature">Signature refusée par le PC. Réessayez ; si l’erreur persiste, appuyez sur « Associer un autre PC » pour refaire l’association.</string>
+    <string name="error_refused_pairing_closed">Le PC n’attend pas d’association. Choisissez « Associer un téléphone » dans le menu de WinLock sur le PC, puis réessayez.</string>
+    <string name="error_refused_pairing_rejected">Association refusée sur le PC. Recommencez et confirmez si les codes sont identiques.</string>
+    <string name="error_refused_internal">Erreur du PC. Redémarrez WinLock sur le PC, puis réessayez.</string>
+    <string name="error_refused_other">Demande refusée par le PC. Réessayez ou utilisez votre PIN Windows.</string>
+</resources>

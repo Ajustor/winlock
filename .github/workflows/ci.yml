@@ -36,3 +36,42 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build -c Release
+
+  android:
+    name: Build and test (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The project forbids Gradle to download SDK packages, and the runner image may drop these.
+      - name: Install the Android SDK packages
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0"'
+
+      # The executable bit is lost when the file is committed from Windows.
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Test
+        run: ./gradlew testDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew lintDebug
+
+      - name: Build
+        run: ./gradlew assembleDebug
