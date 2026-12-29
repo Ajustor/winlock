@@ -45,6 +45,7 @@
 - `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, `winlock.log` et `guardian.log`, dans `%LOCALAPPDATA%\WinLock\logs`
 - `src/WinLock.Infrastructure/Cryptography/` — vérification ECDSA P-256, contrôle de la clef publique
 - `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId`, téléphone associé, réglage de présence ; lit les fichiers de la version 1
+- `src/WinLock.WinRT/` — aucun code : types WinRT utilisés par l'infrastructure, générés par CsWinRT ; un type manquant s'ajoute dans son `.csproj`
 - `src/WinLock.App/` — exécutable WinForms élevé
 - `src/WinLock.App/Program.cs` — composition des dépendances, instance unique, lecture de la configuration
 - `src/WinLock.App/Dialogs.cs` — tous les messages affichés hors de l'écran noir

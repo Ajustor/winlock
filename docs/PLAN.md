@@ -73,9 +73,9 @@ Vérification : les deux actions depuis l'écran d'accueil. Code relu et testé 
 Dépend de : 9, 11. Demande de l'utilisateur : image de fond, couleurs, message, horloge et disposition. Maquette à valider avant le code.
 Vérification : aperçu, puis verrouillage réel sur les deux moniteurs.
 
-## [ ] 16. Application Windows de moins de 1 Mo
+## [x] 16. Application Windows de moins de 1 Mo
 Dépend de : 9, 13. Demande de l'utilisateur. .NET n'est plus embarqué : le runtime .NET 10 Desktop x64 doit être installé. `Microsoft.Windows.SDK.NET.dll` (26 Mo) est remplacé par une projection CsWinRT réduite aux types utilisés. L'app élevée ignore `DOTNET_ROOT` et les startup hooks, que l'utilisateur contrôle.
-Vérification : fichiers publiés de moins de 1 Mo compressés ; mêmes tests ; association, déverrouillage et présence réels.
+Vérification : fichiers publiés de moins de 1 Mo compressés ; mêmes tests ; association, déverrouillage et présence réels. Mesuré : 690 Ko compressés. Reste l'essai avec le téléphone, commun aux tâches 12 et 13.
 
 ## [ ] 17. Installateur MSI
 Dépend de : 16. Demande de l'utilisateur. Un seul fichier `WinLock-X.Y.Z-win-x64.msi` de moins de 1 Mo remplace le ZIP et ses scripts. WiX 5.0.2 : les versions suivantes imposent un contrat de maintenance. Un petit programme .NET Framework 4.8, présent dans Windows 11, fait les contrôles et la tâche planifiée. Jamais d'arrêt forcé de WinLock : l'installation refuse de continuer tant qu'il tourne.

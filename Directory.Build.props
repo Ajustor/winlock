@@ -4,5 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- No Microsoft.Windows.SDK.NET.dll (26 MB): WinLock.WinRT replaces it. The target framework still gives the oldest Windows allowed. -->
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
   </PropertyGroup>
 </Project>

@@ -36,6 +36,7 @@ Clean architecture. Les dépendances pointent uniquement vers l'intérieur : `Do
 | `src/WinLock.Application` | Application | Cas d'usage (verrouiller, déverrouiller, associer, réagir à une anomalie), protocole, et interfaces des ports. | Domain |
 | `src/WinLock.Infrastructure` | Infrastructure | Implémente les ports : hooks, session, énergie, Bluetooth, cryptographie, fichier de configuration, canal du gardien. | Application |
 | `src/WinLock.App` | Présentation | Tray, fenêtres noires, dialogue d'association, composition des dépendances. | Application, Infrastructure |
+| `src/WinLock.WinRT` | Bibliothèque | Aucun code : les seuls types WinRT utilisés, générés par CsWinRT à la compilation, à la place de la bibliothèque de 26 Mo du SDK. | Rien |
 | `src/WinLock.Guardian` | Exécutable | Process de surveillance : verrouille Windows si l'app meurt ou ne répond plus. | Application, Infrastructure |
 
 - `Domain` et `Application` ciblent `net10.0` : tout appel Win32 ou WinRT y est impossible à compiler.
@@ -65,7 +66,7 @@ L'écran noir reste affiché dans `WindowsLocked` et n'est retiré que sur `WTS_
 - Hooks bas niveau `WH_KEYBOARD_LL` et `WH_MOUSE_LL` : les entrées sans drapeau `INJECTED` sont supprimées, les entrées simulées passent. Conséquence assumée : tout logiciel déjà lancé qui simule des entrées passe aussi.
 - Les hooks tournent sur un thread dédié, sans travail bloquant.
 - Le tactile et les gestes du pavé de précision peuvent échapper aux hooks. Ils sont détectés par Raw Input ; la parade (suppression ou vrai verrou) est fixée par la validation technique.
-- L'app tourne élevée (`requireAdministrator`), pour que les hooks agissent aussi quand une fenêtre élevée a le premier plan. À l'installation, une tâche planifiée la lance sans invite UAC. Les binaires sont alors sous Program Files : un dossier modifiable sans droits admin offrirait une élévation à n'importe quel programme.
+- L'app tourne élevée (`requireAdministrator`), pour que les hooks agissent aussi quand une fenêtre élevée a le premier plan. À l'installation, une tâche planifiée la lance sans invite UAC. Les binaires sont alors sous Program Files : un dossier modifiable sans droits admin offrirait une élévation à n'importe quel programme. Les exécutables ignorent `DOTNET_ROOT` et `DOTNET_STARTUP_HOOKS`, que l'utilisateur contrôle. **Limite** : d'autres variables de l'utilisateur (`DOTNET_GCPath`, `DOTNET_ADDITIONAL_DEPS`, `CORECLR_PROFILER_PATH`…) sont encore lues ; un programme malveillant déjà lancé dans la session pourrait s'en servir pour obtenir les droits d'administrateur.
 - La souris synthétisée par Windows à partir du tactile est bloquée même si elle est marquée `INJECTED`.
 
 ### Passage au vrai verrou (`LockWorkStation`)
@@ -213,6 +214,6 @@ L'app bloque la session réelle de l'utilisateur.
 - Déclenchées par un tag `vX.Y.Z` ; un suffixe (`v0.1.0-rc.1`) crée une préversion. Le tag est la seule source de version pour les deux apps.
 - `versionCode` Android = `X * 1000000 + Y * 10000 + Z * 100 + n`, avec `n` = numéro de rc (1 à 98) ou 99 pour une version finale.
 - Les tests des deux apps doivent passer avant publication. La release n'est créée que si les deux builds réussissent.
-- Fichiers : `WinLock-X.Y.Z-win-x64.zip` (Release, autonome, avec les scripts d'installation), `WinLock-X.Y.Z.apk` (signé), `SHA256SUMS.txt`.
+- Fichiers : `WinLock-X.Y.Z-win-x64.zip` (Release, avec les scripts d'installation ; le runtime .NET 10 Desktop x64 est un prérequis), `WinLock-X.Y.Z.apk` (signé), `SHA256SUMS.txt`.
 - La clef de signature Android est unique et permanente : la perdre oblige à désinstaller l'app puis à refaire l'association. Elle est fournie par les secrets GitHub `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, et n'entre jamais dans le dépôt. Sans ces secrets, la release échoue au lieu de publier un APK signé en debug.
 - L'exécutable Windows n'est pas signé : SmartScreen peut avertir au premier lancement.

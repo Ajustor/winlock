@@ -27,23 +27,33 @@ function Assert-That([bool]$Condition, [string]$Failure) {
     if (-not $Condition) { throw "Package refused: $Failure" }
 }
 
-# One publish: the application brings its guardian. The JSON needs reflection, hence no trimming.
+# The .NET runtime is not included. The JSON needs reflection, hence no trimming.
 function Publish-App {
     $options = @(
-        '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '--nologo'
+        '-c', 'Release', '-r', 'win-x64', '--self-contained', 'false', '--nologo'
         '--artifacts-path', (Join-Path $work 'build'), '-o', $app
         '-p:PublishTrimmed=false', '-p:DebugType=none', '-p:DebugSymbols=false', '-p:SatelliteResourceLanguages=fr'
         "-p:Version=$Version", '-p:IncludeSourceRevisionInInformationalVersion=false'
     )
-    # The .NET messages must not become the output of this script.
-    & dotnet publish (Join-Path $root 'src/WinLock.App/WinLock.App.csproj') @options | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
+    # The application brings the files of its guardian, except the .exe: with AppHostDotNetSearch, the SDK
+    # forgets the one of a referenced project.
+    foreach ($name in 'WinLock.Guardian', 'WinLock.App') {
+        # The .NET messages must not become the output of this script.
+        & dotnet publish (Join-Path $root "src/$name/$name.csproj") @options | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "dotnet publish of $name failed ($LASTEXITCODE)." }
+    }
 }
 
 function Assert-Published {
-    $unwanted = @(Get-ChildItem $app -Recurse -File -Name | Where-Object { $_ -match '\.pdb$|xunit|testhost|\.Tests\.|runtimeconfig\.dev' })
+    $files = Get-ChildItem $app -Recurse -File
+    $unwanted = @($files.Name | Where-Object { $_ -match '\.pdb$|xunit|testhost|\.Tests\.|runtimeconfig\.dev|^Microsoft\.Windows\.SDK\.NET|^coreclr\.dll$' })
     Assert-That ($unwanted.Count -eq 0) "unwanted files: $($unwanted -join ', ')."
 
+    # Less than 1 MB once compressed: about 40 % of this.
+    $size = ($files | Measure-Object Length -Sum).Sum
+    Assert-That ($size -le 2.4MB) "$size bytes, more than the limit."
+
+    $frameworks = @{ 'WinLock.App' = 'Microsoft.WindowsDesktop.App'; 'WinLock.Guardian' = 'Microsoft.NETCore.App' }
     foreach ($name in 'WinLock.App', 'WinLock.Guardian') {
         foreach ($extension in 'exe', 'dll') {
             $path = Join-Path $app "$name.$extension"
@@ -63,9 +73,17 @@ function Assert-Published {
 
         # A self-contained program names the runtime it includes, the others the one that they need.
         $runtime = (Get-Content (Join-Path $app "$name.runtimeconfig.json") -Raw | ConvertFrom-Json -AsHashtable).runtimeOptions
-        Assert-That ($runtime.ContainsKey('includedFrameworks')) "$name is not self-contained."
+        Assert-That (-not $runtime.ContainsKey('includedFrameworks')) "$name includes the .NET runtime."
+        $needed = @($runtime['framework']; $runtime['frameworks']) | Where-Object { $_ -and $_.name -ceq $frameworks[$name] }
+        Assert-That ("$($needed.version)" -clike '10.*') "$name does not need $($frameworks[$name]) 10."
+
+        # DOTNET_STARTUP_HOOKS and DOTNET_ROOT, set by the user, must not choose the code that runs elevated.
+        Assert-That ($runtime.configProperties['System.StartupHookProvider.IsSupported'] -eq $false) "$name accepts startup hooks."
+
+        # SHA-256 of "dotnet-search": the placeholder that the SDK overwrites when AppHostDotNetSearch is set.
+        $launcher = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Join-Path $app "$name.exe")))
+        Assert-That (-not $launcher.Contains('19ff3e9c3602ae8e841925bb461a0adb064a1f1903667a5e0d87e8f608f425ac')) "$name.exe follows DOTNET_ROOT."
     }
-    Assert-That (Test-Path (Join-Path $app 'coreclr.dll')) 'the .NET runtime is missing.'
 }
 
 # WiX validates the package (ICE) in the same build.
