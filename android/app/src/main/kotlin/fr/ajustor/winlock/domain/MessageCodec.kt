@@ -11,9 +11,16 @@ object MessageCodec {
             "signature" to message.signature.toBase64(),
         )
 
+        is LockMessage -> writeJson(
+            "type" to "lock",
+            "keyId" to message.keyId.toBase64(),
+            "signature" to message.signature.toBase64(),
+        )
+
         is PairMessage -> writeJson(
             "type" to "pair",
             "publicKey" to message.publicKey.spki.toBase64(),
+            "lockPublicKey" to message.lockPublicKey.spki.toBase64(),
             "phoneName" to message.phoneName,
             "signature" to message.signature.toBase64(),
         )
@@ -65,6 +72,7 @@ object MessageCodec {
         "notPaired" -> Failure.REFUSED_NOT_PAIRED
         "unknownKey" -> Failure.REFUSED_UNKNOWN_KEY
         "invalidSignature" -> Failure.REFUSED_INVALID_SIGNATURE
+        "notLocked" -> Failure.REFUSED_NOT_LOCKED
         "pairingClosed" -> Failure.REFUSED_PAIRING_CLOSED
         "pairingRejected" -> Failure.REFUSED_PAIRING_REJECTED
         "internalError" -> Failure.REFUSED_INTERNAL_ERROR

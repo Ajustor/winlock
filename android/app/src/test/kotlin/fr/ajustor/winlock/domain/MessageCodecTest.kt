@@ -29,20 +29,23 @@ class MessageCodecTest {
     @Test
     fun `encodes the messages of the phone`() {
         val unlock = UnlockMessage(TestVectors.keyId, Bytes.of(TestVectors.bytes("unlock", "signature")))
+        val lock = LockMessage(TestVectors.lockKeyId, Bytes.of(TestVectors.bytes("lock", "signature")))
         val pair = PairMessage(
             publicKey = TestVectors.publicKey,
+            lockPublicKey = TestVectors.lockPublicKey,
             phoneName = TestVectors.value("messages", "pair", "json", "phoneName") as String,
             signature = Bytes.of(TestVectors.bytes("pair", "signature")),
         )
 
         assertEquals(TestVectors.value("messages", "unlock", "json"), StrictJsonReader.read(MessageCodec.encode(unlock)))
+        assertEquals(TestVectors.value("messages", "lock", "json"), StrictJsonReader.read(MessageCodec.encode(lock)))
         assertEquals(TestVectors.value("messages", "pair", "json"), StrictJsonReader.read(MessageCodec.encode(pair)))
     }
 
     @Test
     fun `escapes the phone name`() {
         val name = "Le \"tél\" \\ d’Ana \uD83D\uDE00\u0001"
-        val body = MessageCodec.encode(PairMessage(TestVectors.publicKey, name, Bytes.of(byteArrayOf(1))))
+        val body = MessageCodec.encode(PairMessage(TestVectors.publicKey, TestVectors.lockPublicKey, name, Bytes.of(byteArrayOf(1))))
         assertEquals(name, StrictJsonReader.read(body)["phoneName"])
     }
 
@@ -68,6 +71,7 @@ class MessageCodecTest {
             "notPaired" to Failure.REFUSED_NOT_PAIRED,
             "unknownKey" to Failure.REFUSED_UNKNOWN_KEY,
             "invalidSignature" to Failure.REFUSED_INVALID_SIGNATURE,
+            "notLocked" to Failure.REFUSED_NOT_LOCKED,
             "pairingClosed" to Failure.REFUSED_PAIRING_CLOSED,
             "pairingRejected" to Failure.REFUSED_PAIRING_REJECTED,
             "internalError" to Failure.REFUSED_INTERNAL_ERROR,
@@ -82,23 +86,23 @@ class MessageCodecTest {
 
     @Test
     fun `unknown fields are ignored whatever they contain`() {
-        assertEquals(hello, decodeHello("\"version\":1" to "\"x\":{\"a\":[1.5e3,null,true,\"\\u00e9\"]},\"version\":1"))
+        assertEquals(hello, decodeHello("\"version\":2" to "\"x\":{\"a\":[1.5e3,null,true,\"\\u00e9\"]},\"version\":2"))
     }
 
     @Test
     fun `another version is told apart from garbage`() {
-        assertFailure(Failure.UNSUPPORTED_VERSION) { decodeHello("\"version\":1" to "\"version\":2") }
-        assertFailure(Failure.UNSUPPORTED_VERSION) { decode("""{"type":"hello","version":2}""") }
+        assertFailure(Failure.UNSUPPORTED_VERSION) { decodeHello("\"version\":2" to "\"version\":1") }
+        assertFailure(Failure.UNSUPPORTED_VERSION) { decode("""{"type":"hello","version":3}""") }
     }
 
     @Test
     fun `refuses malformed hello`() {
         val replacements = listOf(
-            "\"version\":1" to "\"version\":\"1\"",
-            "\"version\":1" to "\"version\":1.0",
-            "\"version\":1" to "\"version\":null",
-            "\"version\":1," to "",
-            "\"version\":1" to "\"version\":1,\"version\":1",
+            "\"version\":2" to "\"version\":\"1\"",
+            "\"version\":2" to "\"version\":2.0",
+            "\"version\":2" to "\"version\":null",
+            "\"version\":2," to "",
+            "\"version\":2" to "\"version\":2,\"version\":2",
             "\"PC-DE-TEST\"" to "null",
             "\"PC-DE-TEST\"" to "3",
             "\"locked\"" to "\"Locked\"",

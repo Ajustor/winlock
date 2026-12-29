@@ -15,6 +15,9 @@ enum class Failure {
     CONNECTION_LOST,
     PC_TIMEOUT,
 
+    /** The app and the widget share one connection, and the other one is using it. */
+    PHONE_BUSY,
+
     // Protocol
     UNREADABLE_ANSWER,
     UNSUPPORTED_VERSION,
@@ -22,6 +25,12 @@ enum class Failure {
     /** The PC that answered is not the paired one. Nothing was signed. */
     WRONG_PC,
     PC_NOT_UNLOCKED_FOR_PAIRING,
+
+    /** Paired with protocol 1, which had no lock key, or the lock key is gone. Unlocking may still work. */
+    LOCK_NEEDS_PAIRING,
+
+    /** The request may have reached the PC, but its answer did not come back: the PC may be locked or not. */
+    LOCK_UNCONFIRMED,
 
     // Fingerprint and key
     FINGERPRINT_CANCELLED,
@@ -42,6 +51,7 @@ enum class Failure {
     REFUSED_NOT_PAIRED,
     REFUSED_UNKNOWN_KEY,
     REFUSED_INVALID_SIGNATURE,
+    REFUSED_NOT_LOCKED,
     REFUSED_PAIRING_CLOSED,
     REFUSED_PAIRING_REJECTED,
     REFUSED_INTERNAL_ERROR,

@@ -3,6 +3,8 @@
 
     <!-- No Internet permission: the phone only talks to the PC, over Bluetooth. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- The widget locks the PC while the app is closed. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <uses-feature
         android:name="android.hardware.bluetooth"
@@ -25,6 +27,33 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Its own task: closing it goes back to the home screen, never to the main screen. -->
+        <activity
+            android:name=".ui.widget.UnlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.WinLock.Transparent" />
+
+        <service
+            android:name=".ui.widget.LockService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <receiver
+            android:name=".ui.widget.PcWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
     </application>
 
 </manifest>

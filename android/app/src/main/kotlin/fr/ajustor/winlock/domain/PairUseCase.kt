@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 /** The PC closes its pairing window after 2 minutes; the margin lets its answer arrive. */
 private val CONFIRMATION_TIMEOUT = 2.minutes + 10.seconds
 
-/** Pairs a PC. Until the PC accepts, the previous pairing and its key are left untouched. */
+/** Pairs a PC with two new keys. Until the PC accepts, the previous pairing and its keys are left untouched. */
 class PairUseCase(
     private val transport: PcTransport,
     private val keys: SigningKeys,
@@ -23,29 +23,40 @@ class PairUseCase(
             // The PC would refuse anyway: say it before creating a key and asking for a fingerprint.
             if (hello.state != PcState.UNLOCKED) throw WinLockException(Failure.PC_NOT_UNLOCKED_FOR_PAIRING)
 
-            val previousAlias = store.load()?.keyAlias
+            val previousAliases = store.load()?.keyAliases.orEmpty()
             // Keys left by an attempt that was killed.
-            keys.deleteAllExcept(previousAlias)
-            val key = keys.create()
+            keys.deleteAllExcept(previousAliases)
+            val key: SigningKey
+            val lockKey: SigningKey
             var accepted = false
             try {
+                key = keys.create(KeyPurpose.UNLOCK)
+                lockKey = keys.create(KeyPurpose.LOCK)
                 val signature = keys.prepare(key.alias)
                 fingerprint.authorize(signature, FingerprintPurpose.PAIR)
-                val signed = keys.sign(signature, pairPayload(hello.pcId, hello.nonce))
-                request(PairMessage(key.publicKey, phoneName, Bytes.of(signed)), CONFIRMATION_TIMEOUT) {
-                    onCode(pairingCode(key.publicKey, hello.pcId, hello.nonce))
+                val signed = keys.sign(signature, pairPayload(lockKey.publicKey, hello.pcId, hello.nonce))
+                val message = PairMessage(key.publicKey, lockKey.publicKey, phoneName, Bytes.of(signed))
+                request(message, CONFIRMATION_TIMEOUT) {
+                    onCode(pairingCode(key.publicKey, lockKey.publicKey, hello.pcId, hello.nonce))
                 }
                 accepted = true
             } finally {
-                if (!accepted) withContext(NonCancellable) { keys.deleteAllExcept(previousAlias) }
+                if (!accepted) withContext(NonCancellable) { keys.deleteAllExcept(previousAliases) }
             }
 
-            // The PC has already replaced its phone: from here, cancelling would lose the new key.
+            // The PC has already replaced its phone: from here, cancelling would lose the new keys.
             withContext(NonCancellable) {
                 val name = hello.pcName.ifBlank { device.name }
-                val pc = PairedPc(hello.pcId, name, device.address, key.alias, keyIdOf(key.publicKey))
+                val pc = PairedPc(
+                    pcId = hello.pcId,
+                    name = name,
+                    address = device.address,
+                    keyAlias = key.alias,
+                    keyId = keyIdOf(key.publicKey),
+                    lockKey = LockKey(lockKey.alias, keyIdOf(lockKey.publicKey)),
+                )
                 store.save(pc)
-                keys.deleteAllExcept(key.alias)
+                keys.deleteAllExcept(pc.keyAliases)
                 pc
             }
         }

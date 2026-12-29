@@ -20,27 +20,29 @@ class PairUseCaseTest {
     private val pair = PairUseCase(transport, keys, fingerprint, store, "Téléphone de test")
 
     @Test
-    fun `stores the PC and drops the old key once accepted`() = runTest {
+    fun `stores the PC and drops both old keys once accepted`() = runTest {
         store.paired = PAIRED_PC.copy(name = "Ancien PC")
         val answer = CompletableDeferred<ByteArray>()
         transport.answer = { answer.await() }
         launch { pair.execute(COMPUTER, codes::add) }
         runCurrent()
 
-        assertEquals("shown while the PC waits", listOf(TestVectors.pairingCodes[0].code), codes)
+        assertEquals("shown while the PC waits", listOf("419989"), codes)
         assertEquals("Ancien PC", store.paired?.name)
-        assertEquals(setOf("old-key", "new-key"), keys.aliases)
+        assertEquals(setOf("old-key", "old-lock-key", "new-key", "new-lock-key"), keys.aliases)
 
         answer.complete(resultBody("none"))
         runCurrent()
 
-        assertEquals(PAIRED_PC.copy(keyAlias = "new-key"), store.paired)
-        assertEquals(setOf("new-key"), keys.aliases)
+        assertEquals(NEW_PC, store.paired)
+        assertEquals(setOf("new-key", "new-lock-key"), keys.aliases)
+        assertEquals("signed by the key that needs a fingerprint", listOf("new-key"), keys.preparedAliases)
         assertArrayEquals(TestVectors.bytes("pair", "payload"), keys.signedPayloads.single())
         val message = transport.sent.single()
         assertEquals("pair", message["type"])
         assertEquals("Téléphone de test", message["phoneName"])
         assertEquals(TestVectors.value("testOnlyKey", "publicKeySpki"), message["publicKey"])
+        assertEquals(TestVectors.value("testOnlyLockKey", "publicKeySpki"), message["lockPublicKey"])
         assertEquals(0, transport.openConnections)
     }
 
@@ -48,8 +50,24 @@ class PairUseCaseTest {
     fun `first pairing`() = runTest {
         store.paired = null
         keys.aliases.clear()
-        assertEquals(PAIRED_PC.copy(keyAlias = "new-key"), pair.execute(COMPUTER, codes::add))
-        assertEquals(setOf("new-key"), keys.aliases)
+        assertEquals(NEW_PC, pair.execute(COMPUTER, codes::add))
+        assertEquals(setOf("new-key", "new-lock-key"), keys.aliases)
+    }
+
+    @Test
+    fun `replaces a pairing that had no lock key`() = runTest {
+        store.paired = PAIRED_PC_V1
+        keys.aliases.remove("old-lock-key")
+        assertEquals(NEW_PC, pair.execute(COMPUTER, codes::add))
+        assertEquals(setOf("new-key", "new-lock-key"), keys.aliases)
+    }
+
+    @Test
+    fun `clears the keys of an attempt that was killed, never those in use`() = runTest {
+        keys.aliases += setOf("killed-key", "killed-lock-key")
+        keys.createFailure = Failure.KEY_UNAVAILABLE
+        assertSuspendFailure(Failure.KEY_UNAVAILABLE) { pair.execute(COMPUTER, codes::add) }
+        assertOldPairingKept()
     }
 
     @Test
@@ -58,10 +76,11 @@ class PairUseCaseTest {
             Failure.BLUETOOTH_OFF to { transport.notReady = Failure.BLUETOOTH_OFF },
             Failure.PC_UNREACHABLE to { transport.connectFailure = Failure.PC_UNREACHABLE },
             Failure.UNREADABLE_ANSWER to { transport.hello = "{}".toByteArray() },
-            Failure.UNSUPPORTED_VERSION to { transport.hello = helloBody("unlocked", version = 2) },
+            Failure.UNSUPPORTED_VERSION to { transport.hello = helloBody("unlocked", version = 1) },
             Failure.PC_NOT_UNLOCKED_FOR_PAIRING to { transport.hello = helloBody("locked") },
             Failure.PC_NOT_UNLOCKED_FOR_PAIRING to { transport.hello = helloBody("windowsLocked") },
             Failure.FINGERPRINT_NOT_ENROLLED to { keys.createFailure = Failure.FINGERPRINT_NOT_ENROLLED },
+            Failure.KEY_UNAVAILABLE to { keys.createLockFailure = Failure.KEY_UNAVAILABLE },
             Failure.KEY_UNAVAILABLE to { keys.prepareFailure = Failure.KEY_UNAVAILABLE },
             Failure.FINGERPRINT_CANCELLED to { fingerprint.failure = Failure.FINGERPRINT_CANCELLED },
             Failure.KEY_UNAVAILABLE to { keys.signFailure = Failure.KEY_UNAVAILABLE },
@@ -97,12 +116,12 @@ class PairUseCaseTest {
         store.failure = Failure.STORAGE_FAILED
         assertSuspendFailure(Failure.STORAGE_FAILED) { pair.execute(COMPUTER, codes::add) }
         assertEquals(PAIRED_PC, store.paired)
-        assertTrue("old-key" in keys.aliases)
+        assertTrue(keys.aliases.containsAll(PAIRED_PC.keyAliases))
     }
 
     private fun assertOldPairingKept() {
         assertEquals(PAIRED_PC, store.paired)
-        assertEquals(setOf("old-key"), keys.aliases)
+        assertEquals(setOf("old-key", "old-lock-key"), keys.aliases)
         assertEquals(0, transport.openConnections)
     }
 
@@ -114,6 +133,7 @@ class PairUseCaseTest {
         transport.answer = { resultBody("none") }
         transport.sent.clear()
         keys.createFailure = null
+        keys.createLockFailure = null
         keys.prepareFailure = null
         keys.signFailure = null
         fingerprint.failure = null

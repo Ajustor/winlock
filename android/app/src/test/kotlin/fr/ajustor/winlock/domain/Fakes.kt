@@ -10,13 +10,26 @@ import kotlinx.coroutines.awaitCancellation
 
 val COMPUTER = BondedDevice("00:11:22:33:44:55", "Bureau", isComputer = true)
 
-val PAIRED_PC = PairedPc(TestVectors.pcId, "PC-DE-TEST", COMPUTER.address, "old-key", TestVectors.keyId)
+val PAIRED_PC = PairedPc(
+    pcId = TestVectors.pcId,
+    name = "PC-DE-TEST",
+    address = COMPUTER.address,
+    keyAlias = "old-key",
+    keyId = TestVectors.keyId,
+    lockKey = LockKey("old-lock-key", TestVectors.lockKeyId),
+)
 
-fun helloBody(state: String = "locked", pcId: String? = null, version: Int = 1): ByteArray {
+/** As stored by the versions that could not lock. */
+val PAIRED_PC_V1 = PAIRED_PC.copy(lockKey = null)
+
+/** What a new pairing with the vectors must store. */
+val NEW_PC = PAIRED_PC.copy(keyAlias = "new-key", lockKey = LockKey("new-lock-key", TestVectors.lockKeyId))
+
+fun helloBody(state: String = "locked", pcId: String? = null, version: Int = PROTOCOL_VERSION): ByteArray {
     val json = MessageFraming.read(TestVectors.bytes("messages", "hello", "frame").inputStream()).decodeToString()
     return json
         .replace("\"locked\"", "\"$state\"")
-        .replace("\"version\":1", "\"version\":$version")
+        .replace("\"version\":2", "\"version\":$version")
         .replace(TestVectors.value("pcId") as String, pcId ?: TestVectors.value("pcId") as String)
         .toByteArray()
 }
@@ -36,6 +49,7 @@ class FakeTransport(private val journal: MutableList<String> = mutableListOf()) 
     var devices = listOf(COMPUTER)
 
     val sent = mutableListOf<Map<String, Any?>>()
+    val timeouts = mutableListOf<Duration>()
     var openConnections = 0
     var connections = 0
 
@@ -59,8 +73,10 @@ class FakeTransport(private val journal: MutableList<String> = mutableListOf()) 
     private inner class Connection : PcConnection {
         private var closed = false
 
-        override suspend fun receive(timeout: Duration): ByteArray =
-            if (sent.isEmpty()) hello else answer?.invoke() ?: awaitCancellation()
+        override suspend fun receive(timeout: Duration): ByteArray {
+            timeouts += timeout
+            return if (sent.isEmpty()) hello else answer?.invoke() ?: awaitCancellation()
+        }
 
         override suspend fun send(body: ByteArray) {
             sendFailure?.let { throw WinLockException(it) }
@@ -75,24 +91,32 @@ class FakeTransport(private val journal: MutableList<String> = mutableListOf()) 
     }
 }
 
-/** Signs with the key of the vectors. */
+/** Signs with the keys of the vectors. */
 class FakeKeys(private val journal: MutableList<String> = mutableListOf()) : SigningKeys {
-    val aliases = mutableSetOf("old-key")
+    val aliases = mutableSetOf("old-key", "old-lock-key")
+    val preparedAliases = mutableListOf<String>()
     val signedPayloads = mutableListOf<ByteArray>()
     var createFailure: Failure? = null
+    var createLockFailure: Failure? = null
     var prepareFailure: Failure? = null
     var signFailure: Failure? = null
 
-    override suspend fun create(): SigningKey {
-        createFailure?.let { throw WinLockException(it) }
-        aliases += "new-key"
-        return SigningKey("new-key", TestVectors.publicKey)
+    override suspend fun create(purpose: KeyPurpose): SigningKey {
+        val (failure, key) = when (purpose) {
+            KeyPurpose.UNLOCK -> createFailure to SigningKey("new-key", TestVectors.publicKey)
+            KeyPurpose.LOCK -> createLockFailure to SigningKey("new-lock-key", TestVectors.lockPublicKey)
+        }
+        failure?.let { throw WinLockException(it) }
+        aliases += key.alias
+        return key
     }
 
     override suspend fun prepare(alias: String): Signature {
         prepareFailure?.let { throw WinLockException(it) }
         check(alias in aliases)
-        return Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey()) }
+        preparedAliases += alias
+        val pkcs8 = if ("lock" in alias) TestVectors.lockPrivateKeyPkcs8 else TestVectors.privateKeyPkcs8
+        return Signature.getInstance("SHA256withECDSA").apply { initSign(privateKey(pkcs8)) }
     }
 
     override suspend fun sign(authorized: Signature, payload: ByteArray): ByteArray {
@@ -103,12 +127,12 @@ class FakeKeys(private val journal: MutableList<String> = mutableListOf()) : Sig
         return authorized.sign()
     }
 
-    override suspend fun deleteAllExcept(alias: String?) {
-        aliases.retainAll { it == alias }
+    override suspend fun deleteAllExcept(aliases: Set<String>) {
+        this.aliases.retainAll(aliases)
     }
 
-    private fun privateKey(): PrivateKey =
-        KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(TestVectors.privateKeyPkcs8))
+    private fun privateKey(pkcs8: ByteArray): PrivateKey =
+        KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(pkcs8))
 }
 
 class FakeFingerprint(private val journal: MutableList<String> = mutableListOf()) : FingerprintPrompt {

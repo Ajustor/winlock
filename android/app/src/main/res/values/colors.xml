@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- For the widget and the system: the same values as Theme.kt. -->
     <color name="background">#0E0F11</color>
+    <color name="surface">#1A1C1F</color>
+    <color name="on_surface">#ECEDEE</color>
+    <!-- Default of Material, as around the secondary button of the app. -->
+    <color name="outline">#49454F</color>
+    <color name="primary">#3DD68C</color>
+    <color name="on_primary">#0E0F11</color>
+    <color name="error">#FF8A80</color>
+    <color name="widget_ripple_lock">#33ECEDEE</color>
+    <color name="widget_ripple_unlock">#330E0F11</color>
 </resources>

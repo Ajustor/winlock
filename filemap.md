@@ -5,10 +5,12 @@
 - `docs/PLAN.md` — tâches, dépendances, statut ; à mettre à jour après chaque acceptation
 - `android/` — app Android : un module Gradle, versions dans `gradle/libs.versions.toml`
 - `android/app/build.gradle.kts` — version, signature de release par variables d'environnement, chemin des vecteurs de test
-- `android/app/src/main/kotlin/fr/ajustor/winlock/WinLockApplication.kt` — composition des dépendances
-- `android/app/src/main/kotlin/fr/ajustor/winlock/domain/` — protocole, cas d'usage, ports, `Failure.kt` ; aucun import Android
+- `android/app/src/main/kotlin/fr/ajustor/winlock/WinLockApplication.kt` — composition des dépendances, objets partagés par l'app et le widget
+- `android/app/src/main/kotlin/fr/ajustor/winlock/domain/` — protocole, cas d'usage, ports, `Failure.kt`, une connexion à la fois (`SingleConnectionTransport.kt`) ; aucun import Android
 - `android/app/src/main/kotlin/fr/ajustor/winlock/data/` — Keystore, RFCOMM, PC associé
 - `android/app/src/main/kotlin/fr/ajustor/winlock/ui/` — écran unique, ViewModel, invite d'empreinte, textes des erreurs
+- `android/app/src/main/kotlin/fr/ajustor/winlock/ui/widget/` — widget : dessin (`PcWidgets`), verrouillage (`WidgetLocker`, `LockService`), déverrouillage par-dessus l'accueil (`Unlock*`)
+- `android/app/src/main/res/layout/` — widget sur deux lignes ou sur une seule, selon la hauteur
 - `android/app/src/test/` — tests JVM sur `docs/test-vectors.json`, ports simulés dans `domain/Fakes.kt`
 - `docs/SPIKE.md` — validation technique : relevé de la machine, essais, décision
 - `docs/RECETTE.md` — essais physiques de l'app, à faire avec l'utilisateur : commandes, attendus, résultats

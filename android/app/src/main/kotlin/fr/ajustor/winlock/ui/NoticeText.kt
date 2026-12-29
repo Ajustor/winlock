@@ -7,8 +7,16 @@ import fr.ajustor.winlock.domain.Failure
 @StringRes
 internal fun Notice.text(): Int = when (this) {
     Notice.Unlocked -> R.string.notice_unlocked
+    Notice.Locked -> R.string.notice_locked
+    Notice.AlreadyLocked -> R.string.notice_already_locked
     Notice.Paired -> R.string.notice_paired
-    is Notice.Failed -> failure.text()
+    is Notice.Failed -> if (locking) failure.lockText() else failure.text()
+}
+
+@StringRes
+internal fun PcAction.label(): Int = when (this) {
+    PcAction.LOCK -> R.string.lock
+    PcAction.UNLOCK -> R.string.unlock
 }
 
 @StringRes
@@ -21,8 +29,18 @@ internal fun PcStatus.text(): Int = when (this) {
     PcStatus.OUT_OF_RANGE -> R.string.status_out_of_range
 }
 
+/** Differs where the usual text speaks of unlocking, or where the PC may have stayed open. */
 @StringRes
-private fun Failure.text(): Int = when (this) {
+private fun Failure.lockText(): Int = when (this) {
+    Failure.BLUETOOTH_UNSUPPORTED -> R.string.error_lock_bluetooth_unsupported
+    Failure.BLUETOOTH_OFF -> R.string.error_lock_bluetooth_off
+    Failure.REFUSED_INTERNAL_ERROR -> R.string.error_lock_refused_internal
+    Failure.REFUSED_OTHER -> R.string.error_lock_refused_other
+    else -> text()
+}
+
+@StringRes
+internal fun Failure.text(): Int = when (this) {
     Failure.BLUETOOTH_UNSUPPORTED -> R.string.error_bluetooth_unsupported
     Failure.BLUETOOTH_OFF -> R.string.error_bluetooth_off
     Failure.BLUETOOTH_PERMISSION_MISSING -> R.string.error_bluetooth_permission
@@ -30,10 +48,13 @@ private fun Failure.text(): Int = when (this) {
     Failure.PC_UNREACHABLE -> R.string.error_pc_unreachable
     Failure.CONNECTION_LOST -> R.string.error_connection_lost
     Failure.PC_TIMEOUT -> R.string.error_pc_timeout
+    Failure.PHONE_BUSY -> R.string.error_phone_busy
     Failure.UNREADABLE_ANSWER -> R.string.error_unreadable_answer
     Failure.UNSUPPORTED_VERSION -> R.string.error_unsupported_version
     Failure.WRONG_PC -> R.string.error_wrong_pc
     Failure.PC_NOT_UNLOCKED_FOR_PAIRING -> R.string.error_pc_not_unlocked
+    Failure.LOCK_NEEDS_PAIRING -> R.string.error_lock_needs_pairing
+    Failure.LOCK_UNCONFIRMED -> R.string.error_lock_unconfirmed
     Failure.FINGERPRINT_CANCELLED -> R.string.error_fingerprint_cancelled
     Failure.FINGERPRINT_NOT_ENROLLED -> R.string.error_fingerprint_not_enrolled
     Failure.FINGERPRINT_UNAVAILABLE -> R.string.error_fingerprint_unavailable
@@ -48,6 +69,7 @@ private fun Failure.text(): Int = when (this) {
     Failure.REFUSED_NOT_PAIRED -> R.string.error_refused_not_paired
     Failure.REFUSED_UNKNOWN_KEY -> R.string.error_refused_unknown_key
     Failure.REFUSED_INVALID_SIGNATURE -> R.string.error_refused_signature
+    Failure.REFUSED_NOT_LOCKED -> R.string.error_refused_not_locked
     Failure.REFUSED_PAIRING_CLOSED -> R.string.error_refused_pairing_closed
     Failure.REFUSED_PAIRING_REJECTED -> R.string.error_refused_pairing_rejected
     Failure.REFUSED_INTERNAL_ERROR -> R.string.error_refused_internal

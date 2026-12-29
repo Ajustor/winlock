@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -37,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,7 +63,7 @@ import fr.ajustor.winlock.domain.BondedDevice
 import fr.ajustor.winlock.domain.Failure
 
 internal class ScreenActions(
-    val unlock: () -> Unit,
+    val act: (PcAction) -> Unit,
     val refresh: () -> Unit,
     val chooseAnotherPc: () -> Unit,
     val select: (BondedDevice) -> Unit,
@@ -93,14 +95,14 @@ internal fun WinLockScreen(state: UiState, actions: ScreenActions) {
             when {
                 code != null -> CodeContent(code)
                 state.choosingPc -> ChooserContent(state, actions)
-                else -> UnlockContent(state, actions)
+                else -> PcContent(state, actions)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.UnlockContent(state: UiState, actions: ScreenActions) {
+private fun ColumnScope.PcContent(state: UiState, actions: ScreenActions) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Title(state.pcName.orEmpty())
         StatusRow(state, actions.refresh)
@@ -109,11 +111,13 @@ private fun ColumnScope.UnlockContent(state: UiState, actions: ScreenActions) {
         modifier = Modifier.padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        UnlockButton(
-            enabled = state.canUnlock,
-            busy = state.operation == Operation.Unlocking,
-            onClick = actions.unlock,
+        RoundButton(
+            action = state.mainAction,
+            enabled = state.accepts(state.mainAction),
+            busy = state.operation == Operation.Unlocking || state.operation == Operation.Locking,
+            onClick = actions.act,
         )
+        SecondaryButton(state, actions.act)
         NoticeText(state.notice)
     }
     TextButton(
@@ -162,43 +166,71 @@ private fun StatusRow(state: UiState, onRefresh: () -> Unit) {
 }
 
 @Composable
-private fun UnlockButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
+private fun RoundButton(action: PcAction, enabled: Boolean, busy: Boolean, onClick: (PcAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val busyDescription = stringResource(R.string.operation_in_progress)
     Box(contentAlignment = Alignment.Center) {
-        Surface(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier
-                .size(200.dp)
-                .semantics {
-                    role = Role.Button
-                    if (busy) stateDescription = busyDescription
-                },
-            shape = CircleShape,
-            color = if (enabled) colors.primary else colors.surface,
-            contentColor = if (enabled) colors.onPrimary else colors.onSurfaceVariant,
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        // A new button for each action: a finger already down never triggers the other one.
+        key(action) {
+            Surface(
+                onClick = { onClick(action) },
+                enabled = enabled,
+                modifier = Modifier
+                    .size(200.dp)
+                    .semantics {
+                        role = Role.Button
+                        if (busy) stateDescription = busyDescription
+                    },
+                shape = CircleShape,
+                color = if (enabled) colors.primary else colors.surface,
+                contentColor = if (enabled) colors.onPrimary else colors.onSurfaceVariant,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_fingerprint),
-                    contentDescription = null,
-                    modifier = Modifier.size(72.dp),
-                )
-                // The circle does not grow: a large font shrinks to what fits.
-                Text(
-                    text = stringResource(R.string.unlock),
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp),
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                ) {
+                    Icon(
+                        painter = painterResource(if (action == PcAction.LOCK) R.drawable.ic_lock else R.drawable.ic_fingerprint),
+                        contentDescription = null,
+                        modifier = Modifier.size(72.dp),
+                    )
+                    // The circle does not grow: a large font shrinks to what fits.
+                    Text(
+                        text = stringResource(action.label()),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 20.sp),
+                    )
+                }
             }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.size(200.dp), color = colors.primary)
+    }
+}
+
+/** Keeps its place when it is hidden: the round button must not move under the finger. */
+@Composable
+private fun SecondaryButton(state: UiState, onClick: (PcAction) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .padding(top = 16.dp)
+            .heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val action = state.secondaryAction ?: return@Box
+        OutlinedButton(
+            onClick = { onClick(action) },
+            modifier = Modifier.heightIn(min = 48.dp),
+            enabled = state.accepts(action),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = colors.onSurface,
+                disabledContentColor = colors.onSurfaceVariant,
+            ),
+        ) {
+            Text(stringResource(action.label()), fontSize = 16.sp)
+        }
     }
 }
 
