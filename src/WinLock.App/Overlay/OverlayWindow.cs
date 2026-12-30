@@ -1,11 +1,11 @@
 using System.ComponentModel;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using WinLock.Domain;
 
 namespace WinLock.App.Overlay;
 
 /// <summary>
-/// Black window of one monitor. Simulated clicks go through it and screen captures do not see it.
+/// Window that covers one monitor, black unless the user chose otherwise. Simulated clicks go through it and screen captures do not see it.
 /// Do not answer HTTRANSPARENT to WM_NCHITTEST: that only works inside this thread, and would hide
 /// styles that stop the clicks of other programs.
 /// </summary>
@@ -26,12 +26,14 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
     private const int MessageDpiChanged = 0x02E0;
 
     private readonly MonitorArea _monitor;
+    private readonly Backdrops _backdrops;
     private readonly Func<int?> _releaseIn;
 
     /// <summary>Creates the window, hidden. Throws if it could not cover the monitor as expected.</summary>
-    public OverlayWindow(MonitorArea monitor, Func<int?> releaseIn)
+    public OverlayWindow(MonitorArea monitor, Backdrops backdrops, Func<int?> releaseIn)
     {
         _monitor = monitor;
+        _backdrops = backdrops;
         _releaseIn = releaseIn;
         CreateHandle(new CreateParams
         {
@@ -159,17 +161,17 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
         try
         {
             using var target = Graphics.FromHdc(hdc);
-            if (!_monitor.IsPrimary)
+            try
             {
-                target.Clear(Color.Black);
-                return;
+                Paint(target, _backdrops.For(_monitor));
             }
-
-            var area = new Rectangle(Point.Empty, _monitor.Bounds.Size);
-            using var buffer = BufferedGraphicsManager.Current.Allocate(target, area);
-            buffer.Graphics.Clear(Color.Black);
-            DrawText(buffer.Graphics, area);
-            buffer.Render();
+            catch (Exception exception)
+            {
+                // The look is worth nothing if it uncovers the screen: only a black screen that cannot be
+                // painted either is an anomaly.
+                _backdrops.ReportPaintFailure(exception);
+                Paint(target, Backdrop.Default);
+            }
         }
         finally
         {
@@ -177,32 +179,26 @@ internal sealed class OverlayWindow : NativeWindow, IDisposable
         }
     }
 
-    private void DrawText(Graphics graphics, Rectangle area)
+    private void Paint(Graphics target, Backdrop backdrop)
     {
-        var now = DateTime.Now;
-        var lines = OverlayText.Create(now, _releaseIn());
-        var scale = _monitor.Dpi / 96f;
-        var spacing = 12 * scale;
-        var shift = OverlayText.Shift(now) * scale;
+        if (!_monitor.IsPrimary && backdrop.Settings.OtherMonitors == OtherMonitors.Black)
+        {
+            target.Clear(Color.Black);
+            return;
+        }
 
-        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        using var brush = new SolidBrush(OverlayText.Color);
-        using var format = new StringFormat { Alignment = StringAlignment.Center };
-        var fonts = Array.ConvertAll(
-            lines, line => new Font(OverlayText.FontName, line.Points * _monitor.Dpi / 72f, GraphicsUnit.Pixel));
-        try
+        // In one go: the text must not blink every minute.
+        var size = _monitor.Bounds.Size;
+        using var buffer = BufferedGraphicsManager.Current.Allocate(target, new Rectangle(Point.Empty, size));
+        if (_monitor.IsPrimary)
         {
-            var heights = Array.ConvertAll(fonts, font => font.GetHeight(graphics) + spacing);
-            var y = ((area.Height - (heights.Sum() - spacing)) / 2) + shift;
-            for (var i = 0; i < lines.Length; i++)
-            {
-                graphics.DrawString(lines[i].Text, fonts[i], brush, new RectangleF(shift, y, area.Width, heights[i]), format);
-                y += heights[i];
-            }
+            OverlayPainter.Paint(buffer.Graphics, backdrop, size, _monitor.Dpi, DateTime.Now, _releaseIn());
         }
-        finally
+        else
         {
-            Array.ForEach(fonts, font => font.Dispose());
+            OverlayPainter.PaintBackground(buffer.Graphics, backdrop, size);
         }
+
+        buffer.Render();
     }
 }

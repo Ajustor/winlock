@@ -1,3 +1,4 @@
+using WinLock.App.Appearance;
 using WinLock.App.Pairing;
 using WinLock.Application.Locking;
 using WinLock.Application.Ports;
@@ -22,7 +23,12 @@ internal sealed class TrayApplication : ApplicationContext
     private bool _isAsking;
 
     public TrayApplication(
-        LockController controller, IPairingStore store, PairingDialog pairing, PhoneWatcher watcher, IEventLog log)
+        LockController controller,
+        IPairingStore store,
+        PairingDialog pairing,
+        PhoneWatcher watcher,
+        AppearanceDialog appearance,
+        IEventLog log)
     {
         _controller = controller;
         _store = store;
@@ -34,13 +40,14 @@ internal sealed class TrayApplication : ApplicationContext
         var pair = _menu.Items.Add(Dialogs.PairMenuEntry, null, OnPair);
         _presence = new ToolStripMenuItem(Dialogs.PresenceMenuEntry, null, (_, _) => OnPresence());
         _menu.Items.Add(_presence);
+        var lockScreen = _menu.Items.Add(Dialogs.LockScreenMenuEntry, null, (_, _) => appearance.Open());
         var quit = _menu.Items.Add("Quitter", null, OnQuit);
 
         // Needed to say why the setting is not available.
         _menu.ShowItemToolTips = true;
         _menu.Opening += (_, _) =>
         {
-            pair.Enabled = quit.Enabled = _controller.State == LockState.Unlocked;
+            pair.Enabled = lockScreen.Enabled = quit.Enabled = _controller.State == LockState.Unlocked;
             ShowPresence();
         };
 

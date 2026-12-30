@@ -292,4 +292,10 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport("kernel32.dll")]
     public static partial nint LocalFree(nint memory);
+
+    // --- Files ---
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial SafeFileHandle CreateFile(
+        string name, uint access, FileShare share, nint security, FileMode mode, uint flags, nint template);
 }

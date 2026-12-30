@@ -1,3 +1,4 @@
+using WinLock.App.Appearance;
 using WinLock.App.Overlay;
 using WinLock.App.Pairing;
 using WinLock.App.Startup;
@@ -65,7 +66,8 @@ internal static class Program
                 guardian.Disarm, () => ExitCode.Kill(ExitCode.DevRelease), TimeSpan.FromMilliseconds(500)))
             : null;
         var ui = new UiThread(context);
-        using var screen = new LockScreen(ui, () => devRelease?.RemainingSeconds);
+        using var backdrops = new Backdrops(ui, MonitorArea.EnumerateAll, hasCountdown: devRelease is not null, log);
+        using var screen = new LockScreen(ui, backdrops, () => devRelease?.RemainingSeconds);
         using var input = new InputBlocker(log);
         using var session = new WindowsSession(TimeProvider.System, log);
         var pairingWindow = new PairingWindow(TimeProvider.System);
@@ -112,7 +114,10 @@ internal static class Program
         transport.Start(CreateServer(controller, watcher, pairingWindow, pairing, store, log).ServeAsync);
         watcher.Start();
 
-        using var tray = new TrayApplication(controller, store, pairing, watcher, log);
+        var lockScreenStore = new JsonLockScreenStore(JsonLockScreenStore.DefaultPath, log);
+        LoadLockScreen(lockScreenStore, backdrops, ui);
+        using var appearance = new AppearanceDialog(controller, lockScreenStore, backdrops);
+        using var tray = new TrayApplication(controller, store, pairing, watcher, appearance, log);
 
         // From inside the loop: the user can already lock or quit while the message is displayed.
         context.Post(_ => tray.RegisterShortcut(), null);
@@ -127,6 +132,13 @@ internal static class Program
         log.Write("Stopped.");
         return ExitCode.Success;
     }
+
+    /// <summary>In the background: a lock requested before the end is simply black.</summary>
+    private static void LoadLockScreen(JsonLockScreenStore store, Backdrops backdrops, UiThread ui) => Task.Run(() =>
+    {
+        var lockScreen = store.Load();
+        ui.Post(() => backdrops.Use(lockScreen));
+    });
 
     private static ServePhoneUseCase CreateServer(
         LockController controller,

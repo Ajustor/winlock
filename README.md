@@ -1,6 +1,6 @@
 # WinLock
 
-WinLock rend un PC Windows inutilisable pour qui se trouve devant, **sans arrêter ce qui tourne**. Les écrans deviennent noirs, le clavier et la souris ne répondent plus, mais vos programmes et vos agents continuent, y compris ceux qui cliquent, tapent ou capturent l'écran.
+WinLock rend un PC Windows inutilisable pour qui se trouve devant, **sans arrêter ce qui tourne**. Les écrans deviennent noirs, ou affichent l'image et le message de votre choix, le clavier et la souris ne répondent plus, mais vos programmes et vos agents continuent, y compris ceux qui cliquent, tapent ou capturent l'écran.
 
 Vous déverrouillez avec l'empreinte enregistrée sur votre téléphone Android, en Bluetooth, sans Internet. En cas d'anomalie, WinLock passe au vrai verrou de Windows.
 
@@ -11,7 +11,8 @@ WinLock empêche un passant ou un collègue de toucher à votre session. **Il ne
 - Il ne protège pas contre un programme malveillant déjà présent sur le PC.
 - Ctrl+Alt+Suppr et les demandes d'autorisation de Windows (UAC) font passer au vrai verrou. Vos programmes continuent, mais plus aucun agent ne peut piloter le bureau jusqu'à la saisie de votre PIN.
 - Si l'application **et** son gardien sont arrêtés en même temps, la session reste ouverte.
-- L'écran noir n'apparaît pas dans les captures d'écran. Une notification peut s'afficher par-dessus.
+- Votre message et votre image sont visibles de tous : n'y mettez rien de confidentiel.
+- L'écran de verrouillage n'apparaît pas dans les captures d'écran. Une notification peut s'afficher par-dessus.
 - L'écran tactile et le stylet n'ont pas été testés.
 - WinLock empêche la mise en veille automatique pendant le verrouillage. Le capot et le bouton d'alimentation gardent leur effet habituel, et la veille suspend vos programmes.
 - Le verrouillage automatique quand le téléphone s'éloigne arrive 30 à 45 s après la perte du Bluetooth, dont la portée traverse les murs. Il ne remplace pas un verrouillage volontaire.
@@ -61,6 +62,7 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 - **Déverrouiller** : ouvrez WinLock sur le téléphone, appuyez sur « Déverrouiller », posez votre doigt.
 - **Secours, sans téléphone** : Ctrl+Alt+Suppr, attendez l'écran de verrouillage de Windows, puis saisissez votre PIN.
 - **Widget** : appui long sur l'écran d'accueil du téléphone, « Widgets », puis WinLock. Il verrouille en un appui et déverrouille avec votre empreinte, sans ouvrir l'application.
+- **Personnaliser l'écran** : « Écran de verrouillage… » dans le menu du cadenas. Partez d'un modèle (Noir, Photo, Message, Discret), puis changez le fond, les couleurs, le message, l'horloge ou la position du texte. L'aperçu montre le résultat et vous prévient si le texte se lit mal. « Enregistrer » l'applique au prochain verrouillage. WinLock garde sa propre copie de votre image : vous pouvez déplacer ou supprimer l'originale. La ligne de secours reste toujours affichée.
 - **Quand le téléphone s'éloigne**, ou que son Bluetooth s'éteint, le PC se verrouille seul. Pour l'éviter, décochez « Verrouiller si le téléphone s'éloigne » dans le menu du cadenas. Si vous ouvrez la session avec votre PIN sans le téléphone, le PC ne se reverrouille pas.
 
 « Quitter » arrête WinLock jusqu'à la prochaine ouverture de session. Pour le relancer avant, ouvrez WinLock depuis le menu Démarrer : Windows demande alors votre autorisation.
@@ -75,6 +77,7 @@ Un cadenas apparaît dans la zone de notification, parfois derrière la flèche 
 | « Résultat inconnu » après un verrouillage | Le PC n'a pas confirmé : vérifiez son écran. |
 | « Vos empreintes ont changé » | Refaites l'association avec « Associer un autre PC ». |
 | « Le raccourci Ctrl+Alt+Maj+L est déjà utilisé » | Verrouillez depuis le menu du cadenas, ou quittez l'autre programme puis relancez WinLock. |
+| Le fond est noir au lieu de votre image | Si cela dure plus d'une seconde, choisissez de nouveau l'image dans « Écran de verrouillage… », puis lisez le journal. |
 | Pas de cadenas après l'ouverture de session | Ouvrez WinLock depuis le menu Démarrer, puis lisez le journal. |
 | L'installation s'arrête sans explication | Relancez-la avec `msiexec /i WinLock-….msi /l*v journal.txt`, puis cherchez « returned actual error code » dans `journal.txt`. Les codes sont expliqués dans [Refusal.cs](installer/WinLock.Setup/Refusal.cs). |
 | Windows bloque WinLock sans proposer « Exécuter quand même » | Le Contrôle intelligent des applications refuse les programmes non signés. Il n'a pas d'exception : WinLock ne peut pas fonctionner tant qu'il est activé. |
@@ -83,13 +86,13 @@ Les journaux sont dans `%LOCALAPPDATA%\WinLock\logs` : `winlock.log` pour l'appl
 
 ## Mettre à jour
 
-Quittez WinLock par son menu, puis double-cliquez sur le nouveau fichier `.msi`. L'installateur ne ferme jamais WinLock : tant qu'il tourne, il vous demande de le quitter. L'association est conservée. En cas d'échec, la version précédente reste en place. Pour revenir à une version plus ancienne, désinstallez d'abord WinLock. Sur le téléphone, ouvrez le nouvel `.apk`. Mettez toujours les deux applications à jour ensemble.
+Quittez WinLock par son menu, puis double-cliquez sur le nouveau fichier `.msi`. L'installateur ne ferme jamais WinLock : tant qu'il tourne, il vous demande de le quitter. L'association et l'écran de verrouillage sont conservés. En cas d'échec, la version précédente reste en place. Pour revenir à une version plus ancienne, désinstallez d'abord WinLock. Sur le téléphone, ouvrez le nouvel `.apk`. Mettez toujours les deux applications à jour ensemble.
 
 ## Désinstaller
 
 Quittez WinLock par son menu, puis ouvrez Paramètres > Applications > Applications installées, WinLock, « Désinstaller ».
 
-L'association et les journaux sont conservés. Pour les supprimer aussi, appuyez sur Win+R, saisissez `%LOCALAPPDATA%`, puis supprimez le dossier `WinLock`.
+L'association, l'écran de verrouillage et les journaux sont conservés. Pour les supprimer aussi, appuyez sur Win+R, saisissez `%LOCALAPPDATA%`, puis supprimez le dossier `WinLock`.
 
 Sur le téléphone, appui long sur l'icône de WinLock, puis « Désinstaller ».
 

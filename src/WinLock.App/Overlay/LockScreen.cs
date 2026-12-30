@@ -1,10 +1,11 @@
+using Microsoft.Win32;
 using WinLock.Application.Ports;
 
 namespace WinLock.App.Overlay;
 
 /// <summary>
-/// One black window per monitor, brought back to the top regularly and rebuilt when the monitors
-/// change. The public methods can be called from any thread but that of the windows.
+/// One window per monitor, brought back to the top regularly and rebuilt when the monitors change. The
+/// public methods can be called from any thread but that of the windows.
 /// </summary>
 internal sealed class LockScreen : ILockScreen, IDisposable
 {
@@ -12,6 +13,7 @@ internal sealed class LockScreen : ILockScreen, IDisposable
     private static readonly TimeSpan HideTimeout = TimeSpan.FromSeconds(5);
 
     private readonly UiThread _ui;
+    private readonly Backdrops _backdrops;
     private readonly Func<int?> _releaseIn;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 250 };
 
@@ -23,12 +25,18 @@ internal sealed class LockScreen : ILockScreen, IDisposable
     private bool _isFailureReported;
 
     /// <param name="ui">Thread of the windows, which must be the current one.</param>
+    /// <param name="backdrops">What the windows show. Belongs to the same thread.</param>
     /// <param name="releaseIn">Seconds before the automatic release of a debug build.</param>
-    public LockScreen(UiThread ui, Func<int?> releaseIn)
+    public LockScreen(UiThread ui, Backdrops backdrops, Func<int?> releaseIn)
     {
         _ui = ui;
+        _backdrops = backdrops;
         _releaseIn = releaseIn;
         _timer.Tick += (_, _) => Refresh();
+        _backdrops.Ready += RepaintAll;
+
+        // A new size of monitor must be ready before the next lock.
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
     public event Action<string>? Failed;
@@ -37,6 +45,7 @@ internal sealed class LockScreen : ILockScreen, IDisposable
         () =>
         {
             _isFailureReported = false;
+            _backdrops.Hold();
             try
             {
                 Rebuild();
@@ -54,6 +63,8 @@ internal sealed class LockScreen : ILockScreen, IDisposable
     /// <summary>From the thread of the windows, once the application is allowed to quit.</summary>
     public void Dispose()
     {
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _backdrops.Ready -= RepaintAll;
         Clear();
         _timer.Dispose();
     }
@@ -65,7 +76,12 @@ internal sealed class LockScreen : ILockScreen, IDisposable
         _windows = [];
         _monitors = [];
         _primary = null;
+        _backdrops.Release();
     }
+
+    private void RepaintAll() => _windows.ForEach(window => window.Repaint());
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => _ui.Post(_backdrops.Prepare);
 
     private void Refresh()
     {
@@ -131,7 +147,7 @@ internal sealed class LockScreen : ILockScreen, IDisposable
         {
             try
             {
-                var window = new OverlayWindow(monitor, _releaseIn);
+                var window = new OverlayWindow(monitor, _backdrops, _releaseIn);
                 windows.Add(window);
                 window.DisplayChanged += () => _ui.Post(Refresh);
                 window.Show();
@@ -148,6 +164,9 @@ internal sealed class LockScreen : ILockScreen, IDisposable
             var previous = _windows;
             (_windows, _monitors, _primary) = (windows, monitors, primary);
             previous.ForEach(window => window.Dispose());
+
+            // Only now that everything is covered, and elsewhere: the windows are repainted when it is ready.
+            _backdrops.Prepare();
             return;
         }
 

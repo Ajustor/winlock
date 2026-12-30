@@ -28,8 +28,10 @@
 - `src/WinLock.Domain/PairingWindow.cs`, `PairingCode.cs` — fenêtre d'association de 2 minutes, code à 6 chiffres
 - `src/WinLock.Domain/SilenceDetector.cs` — battement, limite de 3 s, mise en veille ignorée
 - `src/WinLock.Domain/LockStatus.cs` — machine à états du verrou, avec l'attente de confirmation de Windows
+- `src/WinLock.Domain/LockScreenSettings.cs`, `ScreenMessage.cs`, `Rgb.cs` — écran de verrouillage : modèles, choix et limites, message nettoyé, contraste
 - `src/WinLock.Application/` — cas d'usage, protocole, ports
 - `src/WinLock.Application/Protocol/` — messages, JSON, encadrement, charges signées
+- `src/WinLock.Application/Appearance/PictureHeader.cs` — format et taille d'une image JPEG ou PNG, lus avant tout décodage
 - `src/WinLock.Application/Ports/` — interfaces implémentées par l'infrastructure
 - `src/WinLock.Application/Locking/LockController.cs` — verrouiller, déverrouiller, anomalies, session Windows ; une seule file d'événements
 - `src/WinLock.Application/Locking/PhoneLockUseCase.cs` — demande de verrouillage du téléphone et son résultat
@@ -46,12 +48,16 @@
 - `src/WinLock.Infrastructure/Logging/FileLog.cs` — journal borné, `winlock.log` et `guardian.log`, dans `%LOCALAPPDATA%\WinLock\logs`
 - `src/WinLock.Infrastructure/Cryptography/` — vérification ECDSA P-256, contrôle de la clef publique
 - `src/WinLock.Infrastructure/Storage/JsonPairingStore.cs` — `config.json` : `pcId`, téléphone associé, réglage de présence ; lit les fichiers de la version 1
+- `src/WinLock.Infrastructure/Storage/JsonLockScreenStore.cs`, `LinkFreeFolder.cs` — `lock-screen.json` : réglages et image de l'écran de verrouillage ; lecture et écriture sans suivre de lien
 - `src/WinLock.WinRT/` — aucun code : types WinRT utilisés par l'infrastructure, générés par CsWinRT ; un type manquant s'ajoute dans son `.csproj`
 - `src/WinLock.App/` — exécutable WinForms élevé
 - `src/WinLock.App/Program.cs` — composition des dépendances, instance unique, lecture de la configuration
 - `src/WinLock.App/Dialogs.cs` — tous les messages affichés hors de l'écran noir
 - `src/WinLock.App/Startup/` — options, libération automatique de développement, erreurs imprévues
-- `src/WinLock.App/Overlay/` — écran noir : fenêtres, textes, moniteurs
+- `src/WinLock.App/Overlay/` — écran de verrouillage : fenêtres (`LockScreen`, `OverlayWindow`), moniteurs
+- `src/WinLock.App/Overlay/OverlayPainter.cs`, `OverlayLayout.cs`, `OverlayText.cs` — le seul dessin, commun à l'écran réel et à l'aperçu : fond, place et contenu des lignes
+- `src/WinLock.App/Overlay/Backdrops.cs`, `Backdrop.cs`, `PixelImage.cs` — images préparées à l'avance pour chaque moniteur, couleurs lisibles, décodage et réduction
+- `src/WinLock.App/Appearance/` — fenêtre de réglage : affichage (`AppearanceForm`), textes et choix (`AppearanceText`), ouverture et enregistrement (`AppearanceDialog`), import de l'image (`PictureQuestion`, `PictureFile`)
 - `src/WinLock.App/Pairing/` — fenêtre d'association : textes, affichage, lien avec les demandes
 - `src/WinLock.App/Tray/` — icône, menu, raccourci global
 - `src/WinLock.App/app.manifest` — compatibilité Windows 10/11 et `requireAdministrator` ; le DPI se règle dans le `.csproj`
@@ -59,7 +65,7 @@
 - `tests/WinLock.Domain.Tests/` — tests du domaine
 - `tests/WinLock.Application.Tests/` — tests des cas d'usage, ports simulés
 - `tests/WinLock.Infrastructure.Tests/` — cryptographie, stockage et journal réels, Bluetooth simulé ; jamais de hook, de verrou, de gardien réel ni de service Bluetooth
-- `tests/WinLock.App.Tests/` — options, textes, icône ; ne lancent jamais l'app
+- `tests/WinLock.App.Tests/` — options, textes, icône, dessin de l'écran de verrouillage dans des images en mémoire ; ne lancent jamais l'app
 - `tests/Shared/` — horloge simulée et lecture de `docs/test-vectors.json`, liées dans les projets de tests
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
 - `.github/workflows/release.yml` — release sur un tag `v*` ; mode d'emploi dans `docs/RELEASE.md`
