@@ -39,9 +39,22 @@ android {
 
     buildTypes {
         release {
-            // Off on purpose: nothing proves yet that the minified app works on a phone.
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    androidResources {
+        // The app is only in French. Without this, it carries its libraries in more than 80 languages.
+        localeFilters += "fr"
+    }
+
+    packaging {
+        dex {
+            // Compressed: the APK is what users download. Android keeps an extracted copy, about 2 MB.
+            useLegacyPackaging = true
         }
     }
 

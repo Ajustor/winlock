@@ -565,6 +565,40 @@ Lancer WinLock comme aux essais précédents avant chaque essai qui verrouille.
 - **Attendu** : « Appuyez pour associer un PC » ouvre l'app.
 - **Résultat** :
 
+## APK réduit par R8
+
+Avec l'APK signé d'une préversion, jamais une version debug : seule la version publiée est réduite. En cas de plantage, copier la trace de `adb logcat` et la lire avec [RELEASE.md](RELEASE.md).
+
+### 53. Mise à jour depuis la version 0.1.0
+
+- **À faire** : ouvrir la version 0.1.0 déjà associée, la quitter par le bouton d'accueil, installer la nouvelle par-dessus, puis rouvrir l'app depuis les récentes.
+- **Attendu** : pas de plantage, association conservée, état du PC affiché.
+- **Résultat** :
+
+### 54. Association
+
+- **À faire** : associer de nouveau le PC, en tournant le téléphone pendant l'invite d'empreinte.
+- **Attendu** : l'invite reste ou revient, le code est le même des deux côtés, l'association réussit.
+- **Résultat** :
+
+### 55. Déverrouiller et verrouiller depuis l'app
+
+- **À faire** : déverrouiller avec l'empreinte, verrouiller, puis recommencer en annulant l'empreinte.
+- **Attendu** : mêmes résultats qu'avec la version 0.1.0 ; l'annulation affiche « Empreinte annulée. »
+- **Résultat** :
+
+### 56. Widget
+
+- **À faire** : ajouter un widget depuis le sélecteur. App retirée des récentes, verrouiller puis déverrouiller avec lui.
+- **Attendu** : aperçu, icônes et textes présents. Les deux boutons marchent.
+- **Résultat** :
+
+### 57. Après un redémarrage du téléphone
+
+- **À faire** : redémarrer le téléphone. Sans ouvrir l'app, verrouiller puis déverrouiller avec le widget.
+- **Attendu** : le widget garde le nom du PC et ses boutons marchent.
+- **Résultat** :
+
 ## Reporté
 
 - **30 min sans veille, secteur puis batterie** (critère 6) : tâche 8. L'essai dépasse les 120 s permises en développement, et la sonde des hooks peut modifier le résultat (essai 25).

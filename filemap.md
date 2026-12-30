@@ -4,7 +4,8 @@
 - `docs/SPEC.md` — comportement, sécurité, protocole, interface ; à lire avant toute tâche
 - `docs/PLAN.md` — tâches, dépendances, statut ; à mettre à jour après chaque acceptation
 - `android/` — app Android : un module Gradle, versions dans `gradle/libs.versions.toml`
-- `android/app/build.gradle.kts` — version, signature de release par variables d'environnement, chemin des vecteurs de test
+- `android/app/build.gradle.kts` — version, signature de release par variables d'environnement, chemin des vecteurs de test, réduction de l'APK
+- `android/app/proguard-rules.pro` — règles de R8 propres à l'app
 - `android/app/src/main/kotlin/fr/ajustor/winlock/WinLockApplication.kt` — composition des dépendances, objets partagés par l'app et le widget
 - `android/app/src/main/kotlin/fr/ajustor/winlock/domain/` — protocole, cas d'usage, ports, `Failure.kt`, une connexion à la fois (`SingleConnectionTransport.kt`) ; aucun import Android
 - `android/app/src/main/kotlin/fr/ajustor/winlock/data/` — Keystore, RFCOMM, PC associé
@@ -63,6 +64,7 @@
 - `tests/WinLock.Architecture.Tests/DependencyDirectionTests.cs` — sens des dépendances, lu dans les `.csproj`
 - `.github/workflows/release.yml` — release sur un tag `v*` ; mode d'emploi dans `docs/RELEASE.md`
 - `tools/release-version.ps1` — tag vers version et `versionCode`, avec auto-contrôle
+- `tools/check-apk-size.ps1` — taille maximale de l'APK ; appelé par la CI et par la release
 - `tools/package.ps1` — installateur `.msi` d'une version ; appelé par la release, publication et contrôles dans un dossier temporaire
 - `tools/msi-version.ps1` — version d'une release vers celle du `.msi`, avec auto-contrôle lancé par les tests de l'installateur
 - `installer/WinLock.Msi/` — paquet WiX : contenu, ordre des actions et règles de sûreté (`Package.wxs`), fenêtres (`Dialogs.wxs`), textes (`fr-FR.wxl`) ; construit par `tools/package.ps1`, hors de la solution

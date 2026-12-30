@@ -67,6 +67,18 @@ Pour une version finale, mêmes commandes avec `$tag = 'v0.1.0'`, une fois la de
 
 À la première release, compare l'empreinte SHA-256 affichée par l'étape « Verify the signature and the version » avec celle notée plus haut (`keytool` l'écrit en majuscules avec des `:`). Si une app compilée en debug est déjà sur le téléphone, désinstalle-la d'abord, puis refais l'association : sa signature est différente.
 
+## Lire un plantage Android
+
+Les noms de classes sont ceux du code, mais R8 change les numéros de ligne. Le fichier `mapping.txt` de la version les rétablit. Le workflow le garde 90 jours, hors de la release :
+
+```powershell
+gh run list --workflow release.yml             # l'identifiant de l'exécution du tag
+gh run download <id> --name android-mapping --dir publish/mapping
+& "$env:ANDROID_HOME/cmdline-tools/latest/bin/retrace.bat" publish/mapping/mapping.txt trace.txt
+```
+
+`trace.txt` est la trace copiée de `adb logcat`. Son `r8-map-id-…` doit être le `pg_map_id` écrit au début de `mapping.txt`. Après 90 jours, recompiler le tag refait le fichier ; vérifier cet identifiant.
+
 ## Si la release échoue
 
 Rien n'est publié avant la dernière étape. Regarde d'abord l'erreur : `gh run view <id> --log-failed`.
@@ -77,6 +89,7 @@ Rien n'est publié avant la dernière étape. Regarde d'abord l'erreur : `gh run
 | Erreur dans le code, tag rc | Corriger sur `master`, puis publier la rc suivante |
 | Erreur dans le code, tag final, **rien de publié** | Supprimer le tag (ci-dessous), corriger sur `master`, recréer le tag |
 | « A release or a draft already exists », et c'est un brouillon | `gh release delete <tag> --repo Ajustor/winlock` (le tag reste), puis `gh run rerun <id> --failed` |
+| « APK refused », taille dépassée | Chercher ce qui a grossi. Si c'est voulu, relever la limite de `tools/check-apk-size.ps1` et de [SPEC.md](SPEC.md), puis comme une erreur dans le code |
 | Une release publiée est mauvaise | Ne pas la remplacer : publier un numéro supérieur |
 
 ```powershell

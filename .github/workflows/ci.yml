@@ -82,3 +82,20 @@ jobs:
 
       - name: Build
         run: ./gradlew assembleDebug
+
+      # Same build as a release, to see before a tag what R8 breaks. The key is made here, used once and
+      # never kept, so its password is not a secret. The APK is not kept either.
+      - name: Build the release with a throwaway key
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/throwaway.p12
+          ANDROID_KEYSTORE_PASSWORD: throwaway
+          ANDROID_KEY_ALIAS: throwaway
+          ANDROID_KEY_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE_PATH" -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway"
+          ./gradlew assembleRelease
+
+      - name: Check the size of the APK
+        shell: pwsh
+        run: ../tools/check-apk-size.ps1 -Path app/build/outputs/apk/release/app-release.apk
