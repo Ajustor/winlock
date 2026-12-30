@@ -80,3 +80,7 @@ Vérification : fichiers publiés de moins de 1 Mo compressés ; mêmes tests ; 
 ## [x] 17. Installateur MSI
 Dépend de : 16. Demande de l'utilisateur. Un seul fichier `WinLock-X.Y.Z-win-x64.msi` de moins de 1 Mo remplace le ZIP et ses scripts. WiX 5.0.2 : les versions suivantes imposent un contrat de maintenance. Un petit programme .NET Framework 4.8, présent dans Windows 11, fait les contrôles et la tâche planifiée. Jamais d'arrêt forcé de WinLock : l'installation refuse de continuer tant qu'il tourne.
 Vérification : validation ICE, extraction administrative ; installation, mise à jour et désinstallation réelles avec l'utilisateur. Mesuré : 631 Ko. Code relu et testé ; essais physiques 27 à 33 à faire.
+
+## [x] 18. APK de moins de 2 Mo
+Dépend de : 12, 14. Demande de l'utilisateur. R8 et réduction des ressources, dex compressé, français seulement.
+Vérification : 25,4 Mo → 1,46 Mo ; la CI construit la version réduite à chaque push. Reste l'essai sur le téléphone (RECETTE, essais 53 à 57), obligatoire avant la release.
