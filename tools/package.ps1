@@ -156,6 +156,13 @@ function Assert-Package([string]$Path) {
         Assert-That ($properties[$name] -ceq $expected[$name]) "$name is '$($properties[$name])' instead of '$($expected[$name])'."
     }
 
+    # Two faults of the dialogs that the validation of WiX accepts and that stop the installation.
+    $gauges = Read-MsiTable $Path "SELECT ``Control_``, ``Dialog_`` FROM ``EventMapping`` WHERE ``Attribute`` = 'Progress'"
+    Assert-That ("$($gauges.Keys)" -ceq 'Bar') "only the gauge can follow the progress, not: $($gauges.Keys)."
+    $next = Read-MsiTable $Path "SELECT ``Control``, ``Control_Next`` FROM ``Control`` WHERE ``Dialog_`` = 'ErrorDialog'"
+    $chained = @($next.Keys | Where-Object { $next[$_] -and $next[$_] -cne $_ })
+    Assert-That ($next.Count -gt 0 -and $chained.Count -eq 0) "ErrorDialog: these controls name another one as the next: $($chained -join ', ')."
+
     # Administrative installation: only extracts the files.
     $extracted = Join-Path $work 'extracted'
     $msiexec = Start-Process (Join-Path ([Environment]::SystemDirectory) 'msiexec.exe') "/a `"$Path`" /qn TARGETDIR=`"$extracted`"" -Wait -PassThru
