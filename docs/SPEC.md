@@ -101,7 +101,7 @@ Précisions :
 ## Sécurité du déverrouillage
 
 - Le téléphone crée une clef ECDSA P-256 dans l'Android Keystore : authentification biométrique forte exigée à chaque usage, clef invalidée si une nouvelle empreinte est enregistrée.
-- Le PC ne stocke que les clefs publiques et l'identifiant Bluetooth du téléphone, dans `%LOCALAPPDATA%\WinLock\config.json`. Un fichier de la version 1 est lu tel quel. Revenir à la version 1 après une nouvelle association ou après avoir appris l'identifiant : elle annonce une configuration illisible, sans la modifier ; répondre Non puis réinstaller la version 2 conserve l'association.
+- Pour l'association, le PC ne stocke que les clefs publiques et l'identifiant Bluetooth du téléphone, dans `%LOCALAPPDATA%\WinLock\config.json`. Un fichier de la version 1 est lu tel quel. Revenir à la version 1 après une nouvelle association ou après avoir appris l'identifiant : elle annonce une configuration illisible, sans la modifier ; répondre Non puis réinstaller la version 2 conserve l'association.
 - À chaque connexion, le PC envoie un nonce aléatoire de 32 octets, valable 30 s et une seule fois.
 - Le téléphone signe `"WinLock-unlock-v1" || pcId (16 octets) || nonce`.
 - Une seconde clef ECDSA P-256 du Keystore, sans biométrie, ne sert qu'à verrouiller : le téléphone signe `"WinLock-lock-v1" || pcId || nonce`. Elle n'est jamais acceptée pour déverrouiller ni pour associer. Qui tient le téléphone déverrouillé peut donc verrouiller le PC, pas l'ouvrir.
@@ -182,10 +182,30 @@ Si le PC perd le téléphone pendant que la session est ouverte, il se verrouill
 
 ## Interface
 
-**Tray** : Verrouiller · Associer un téléphone · Verrouiller si le téléphone s'éloigne (case à cocher) · Quitter (indisponible en `Locked`). Raccourci global Ctrl+Alt+Maj+L.
+**Tray** : Verrouiller · Associer un téléphone · Verrouiller si le téléphone s'éloigne (case à cocher) · Écran de verrouillage… · Quitter (ces deux derniers et l'association sont indisponibles en `Locked`). Raccourci global Ctrl+Alt+Maj+L.
 Sans téléphone associé, le verrouillage reste possible après un avertissement : la sortie se fait par le PIN Windows.
 
-**Écran noir** : fond `#000000`. Au centre du moniteur principal, en gris `#5A5A5A`, Segoe UI : l'heure (48 pt), puis « Verrouillé. Déverrouillez avec votre téléphone. » (14 pt), puis « Secours : Ctrl+Alt+Suppr, puis votre PIN Windows. » (11 pt). Le bloc se décale de quelques pixels chaque minute contre le marquage. Autres moniteurs entièrement noirs.
+**Écran de verrouillage** : noir par défaut, personnalisable. « Écran noir » désigne ces fenêtres dans tout ce document, quel que soit leur fond.
+
+- **Contenu**, sur le moniteur principal, en Segoe UI : l'heure et la date (« mercredi 30 décembre »), chacune facultative ; un message de 120 caractères au plus, sur 4 lignes au plus, « Verrouillé. » s'il est vide ; puis « Secours : Ctrl+Alt+Suppr, puis votre PIN Windows. », **toujours affiché**. Les builds de développement ajoutent leur compte à rebours.
+- **Choix** : fond uni ou image assombrie de 0 à 80 % par pas de 5 ; couleur du texte ; taille de l'heure ; position du texte parmi 9 ; autres moniteurs noirs ou avec le même fond, sans texte.
+- **Modèles** : Noir (défaut, texte `#8A8A8A` sur `#000000`), Photo, Message, Discret. Un modèle garde l'image déjà choisie. Photo sans image en demande une : aucune n'est fournie.
+- **Tailles**, en centièmes de la largeur du moniteur (de 16/9 de sa hauteur s'il est plus large) : heure 3,8, 5,6 ou 10 ; date 1,9 ; message 1,8 ; secours 1,35 ; marge 5. Tout grandit si la ligne de secours fait moins de 12 pixels à 100 %, et rétrécit si le texte ne tient pas.
+- **Marquage** : le texte se décale de quelques pixels chaque minute, sans jamais sortir de l'écran.
+- **Lisibilité** : sous un contraste de 4,5, la fenêtre de réglage avertit sans interdire. Sur une image, ce sont les pixels assombris derrière chaque ligne qui comptent, à 2 % près. La ligne de secours reste lisible quoi qu'il arrive : couleur du texte, sinon blanc ou noir, sinon blanc sur une plaque noire.
+- **Fenêtre de réglage** : l'aperçu utilise le dessin de l'écran réel, aux proportions du moniteur principal. Un choix enregistré s'applique au prochain verrouillage. Un verrouillage couvre la fenêtre et ferme les boîtes de dialogue qu'elle a ouvertes.
+
+Le verrou passe avant l'apparence :
+- L'image est décodée, réduite et assombrie à l'avance, pour chaque taille de moniteur, sur un autre thread : au démarrage, à l'enregistrement et quand les moniteurs changent. Le verrouillage ne prend que ce qui est prêt. Sinon le fond est noir, puis l'image apparaît dès qu'elle est prête.
+- Cette préparation n'utilise pas `Graphics.DrawImage` : GDI+ n'en exécute qu'un à la fois par process, et le premier affichage l'attendrait.
+- Réglages absents, abîmés ou invalides : écran noir par défaut. Image inutilisable : fond noir, avec le texte choisi. Échec de dessin : écran noir par défaut. Chaque cas est écrit dans le journal. Seul l'échec de ce dernier dessin est une anomalie.
+- Images prêtes : 33 millions de pixels en tout (133 Mo), moniteur principal d'abord ; au-delà, les moniteurs restent noirs.
+
+**Données de l'écran de verrouillage** : `%LOCALAPPDATA%\WinLock\lock-screen.json`, à part de l'association. L'app est élevée et n'importe quel programme de l'utilisateur peut modifier ce fichier : il n'est jamais cru.
+- L'image y est incluse en base64 : elle est remplacée en même temps que les réglages, et le fichier ne contient aucun chemin. Le chemin d'origine n'est ni gardé ni journalisé.
+- L'image choisie est reconnue à son contenu, JPEG ou PNG seulement, avec 60 Mo et 70 millions de pixels au plus, vérifiés avant tout décodage. WinLock en garde une copie JPEG de 3840 pixels de côté et 12 Mo au plus, redressée selon l'EXIF, sans métadonnées.
+- À la lecture : taille du fichier bornée, chaque champ vérifié, aucun champ inconnu, mêmes contrôles sur l'image.
+- Un lien à la place du dossier ou du fichier est refusé. L'écriture passe par un fichier temporaire au nom imprévisible, puis un renommage.
 
 **Téléphone** : un seul écran, thème sombre. Nom du PC, état (« Verrouillé », « Déverrouillé », « Hors de portée »), un grand bouton rond : « Déverrouiller », qui ouvre l'invite d'empreinte, ou « Verrouiller », immédiat, quand le PC est déverrouillé. État inconnu : « Déverrouiller », avec « Verrouiller » en bouton secondaire dessous. Sans association : la liste des appareils appairés et un bouton « Associer ce PC ». Les erreurs disent quoi faire (« Bluetooth désactivé. Activez-le pour déverrouiller. »).
 
