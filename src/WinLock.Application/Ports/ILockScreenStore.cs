@@ -30,9 +30,12 @@ public sealed record SavedLockScreen(LockScreenSettings Settings, ReadOnlyMemory
 
     public static SavedLockScreen Default { get; } = new(LockScreenSettings.Black, default);
 
-    /// <summary>Whether these bytes start like a picture made by WinLock. It may still be damaged.</summary>
+    /// <summary>
+    /// Whether these bytes start and end like a picture made by WinLock. It may still be damaged in between.
+    /// </summary>
     public static bool IsPicture(ReadOnlySpan<byte> bytes) =>
         bytes.Length <= MaxPictureBytes
+        && bytes.EndsWith((ReadOnlySpan<byte>)[0xFF, 0xD9])
         && PictureHeader.TryRead(bytes, out var header)
         && header is { Format: PictureFormat.Jpeg, Width: <= MaxPictureSide, Height: <= MaxPictureSide };
 }

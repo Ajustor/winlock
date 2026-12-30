@@ -198,13 +198,14 @@ Sans téléphone associé, le verrouillage reste possible après un avertissemen
 Le verrou passe avant l'apparence :
 - L'image est décodée, réduite et assombrie à l'avance, pour chaque taille de moniteur, sur un autre thread : au démarrage, à l'enregistrement et quand les moniteurs changent. Le verrouillage ne prend que ce qui est prêt. Sinon le fond est noir, puis l'image apparaît dès qu'elle est prête.
 - Cette préparation n'utilise pas `Graphics.DrawImage` : GDI+ n'en exécute qu'un à la fois par process, et le premier affichage l'attendrait.
-- Réglages absents, abîmés ou invalides : écran noir par défaut. Image inutilisable : fond noir, avec le texte choisi. Échec de dessin : écran noir par défaut. Chaque cas est écrit dans le journal. Seul l'échec de ce dernier dessin est une anomalie.
+- Réglages absents, abîmés ou invalides : écran noir par défaut. Image tronquée ou illisible : fond noir, avec le texte choisi. Échec de dessin : écran noir par défaut. Chaque cas est écrit dans le journal. Seul l'échec de ce dernier dessin est une anomalie.
 - Images prêtes : 33 millions de pixels en tout (133 Mo), moniteur principal d'abord ; au-delà, les moniteurs restent noirs.
 
 **Données de l'écran de verrouillage** : `%LOCALAPPDATA%\WinLock\lock-screen.json`, à part de l'association. L'app est élevée et n'importe quel programme de l'utilisateur peut modifier ce fichier : il n'est jamais cru.
 - L'image y est incluse en base64 : elle est remplacée en même temps que les réglages, et le fichier ne contient aucun chemin. Le chemin d'origine n'est ni gardé ni journalisé.
 - L'image choisie est reconnue à son contenu, JPEG ou PNG seulement, avec 60 Mo et 70 millions de pixels au plus, vérifiés avant tout décodage. WinLock en garde une copie JPEG de 3840 pixels de côté et 12 Mo au plus, redressée selon l'EXIF, sans métadonnées.
 - À la lecture : taille du fichier bornée, chaque champ vérifié, aucun champ inconnu, mêmes contrôles sur l'image.
+- Limites : une copie modifiée au milieu peut s'afficher déformée ou grise, la ligne de secours restant lisible. La question qui demande l'image exécute du code de l'explorateur Windows dans l'app élevée, sur son propre thread pour ne jamais retarder un verrouillage. L'import d'une très grande photo demande un instant plusieurs centaines de Mo.
 - Un lien à la place du dossier ou du fichier est refusé. L'écriture passe par un fichier temporaire au nom imprévisible, puis un renommage.
 
 **Téléphone** : un seul écran, thème sombre. Nom du PC, état (« Verrouillé », « Déverrouillé », « Hors de portée »), un grand bouton rond : « Déverrouiller », qui ouvre l'invite d'empreinte, ou « Verrouiller », immédiat, quand le PC est déverrouillé. État inconnu : « Déverrouiller », avec « Verrouiller » en bouton secondaire dessous. Sans association : la liste des appareils appairés et un bouton « Associer ce PC ». Les erreurs disent quoi faire (« Bluetooth désactivé. Activez-le pour déverrouiller. »).

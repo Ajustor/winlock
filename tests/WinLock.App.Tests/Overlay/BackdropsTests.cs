@@ -98,8 +98,10 @@ public sealed class BackdropsTests : IDisposable
     [Fact]
     public void AnUnusablePictureLeavesABlackBackgroundAndOneMessage()
     {
-        // The right first bytes, then nothing that makes a picture.
-        _backdrops.Use(new SavedLockScreen(LockScreenSettings.Photo, Picture.AsMemory(0, 200)));
+        // The right first and last bytes, and nothing that makes a picture between them.
+        byte[] damaged = [.. Picture.AsSpan(0, 200), 0xFF, 0xD9];
+        Assert.True(SavedLockScreen.IsPicture(damaged));
+        _backdrops.Use(new SavedLockScreen(LockScreenSettings.Photo, damaged));
         _thread.RunNext();
         _backdrops.Prepare();
 

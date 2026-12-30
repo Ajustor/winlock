@@ -9,8 +9,8 @@ namespace WinLock.Infrastructure.Tests.Storage;
 
 public sealed class JsonLockScreenStoreTests : IDisposable
 {
-    // Only its first bytes are looked at here: 640 x 360.
-    private static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, 0xC0, 0, 8, 8, 1, 0x68, 2, 0x80, 3, 0xFF, 0xDA];
+    // Only its first and last bytes are looked at here: 640 x 360.
+    private static readonly byte[] Picture = [0xFF, 0xD8, 0xFF, 0xC0, 0, 8, 8, 1, 0x68, 2, 0x80, 3, 0xFF, 0xD9];
 
     private readonly TemporaryDirectory _directory = new();
     private readonly MemoryLog _log = new();
@@ -123,12 +123,12 @@ public sealed class JsonLockScreenStoreTests : IDisposable
     }
 
     [Fact]
-    public void AHugeFileIsNotRead()
+    public void AFileOverTheLimitIsNotRead()
     {
         Directory.CreateDirectory(_folder);
         using (var file = File.Create(_path))
         {
-            file.SetLength(1L << 33);
+            file.SetLength(20 * 1024 * 1024);
         }
 
         AssertBlack();

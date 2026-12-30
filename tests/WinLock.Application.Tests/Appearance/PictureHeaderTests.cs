@@ -64,12 +64,16 @@ public class PictureHeaderTests
     [Fact]
     public void OnlyABoundedJpegCanBeKept()
     {
-        Assert.True(SavedLockScreen.IsPicture(Jpeg));
-        Assert.False(SavedLockScreen.IsPicture(Png));
+        byte[] end = [0xFF, 0xD9];
+        Assert.True(SavedLockScreen.IsPicture([.. Jpeg, .. end]));
+        Assert.False(SavedLockScreen.IsPicture([.. Png, .. end]));
 
-        var tooWide = Jpeg.ToArray();
+        // Truncated: a decoder would fill the rest with grey, without any error.
+        Assert.False(SavedLockScreen.IsPicture(Jpeg));
+
+        byte[] tooWide = [.. Jpeg, .. end];
         tooWide[22] = 1;
         Assert.False(SavedLockScreen.IsPicture(tooWide));
-        Assert.False(SavedLockScreen.IsPicture([.. Jpeg, .. new byte[SavedLockScreen.MaxPictureBytes]]));
+        Assert.False(SavedLockScreen.IsPicture([.. Jpeg, .. new byte[SavedLockScreen.MaxPictureBytes], .. end]));
     }
 }

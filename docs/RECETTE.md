@@ -594,8 +594,8 @@ Tâche 15. Numéros à la suite des précédents. Préparer deux photos, dont un
 
 ### 56. Verrouillage pendant une question
 
-- **À faire** : ouvrir « Choisir une image… », puis verrouiller par Ctrl+Alt+Maj+L. Sortir par le PIN. Recommencer avec « Autre… » d'une couleur.
-- **Attendu** : tout est couvert aussitôt. Au retour, la boîte de dialogue est fermée et la fenêtre de réglage est toujours là, avec ses choix, et répond.
+- **À faire** : ouvrir « Choisir une image… », cliquer sur la fenêtre de réglage derrière la question, puis verrouiller par Ctrl+Alt+Maj+L. Sortir par le PIN. Recommencer avec « Autre… » d'une couleur.
+- **Attendu** : la fenêtre de réglage ne répond pas pendant la question, qui reste facile à retrouver. Au verrouillage, tout est couvert aussitôt. Au retour, la boîte de dialogue est fermée et la fenêtre de réglage est toujours là, avec ses choix, et répond.
 - **Résultat** :
 
 ### 57. Verrouillage juste après l'enregistrement
