@@ -9,6 +9,8 @@ internal static class Dialogs
 
     public const string PresenceMenuEntry = "Verrouiller si le téléphone s'éloigne";
 
+    public const string LockScreenMenuEntry = "Écran de verrouillage…";
+
     private const string Title = "WinLock";
 
     public static string TrayTooltip(bool isPhonePaired) =>
@@ -44,6 +46,17 @@ internal static class Dialogs
         + "Réessayez. Si l'erreur persiste, quittez WinLock puis relancez-le.",
         MessageBoxIcon.Warning);
 
+    /// <param name="owner">So that a lock can close it.</param>
+    public static void ShowLockScreenNotSaved(IWin32Window owner) => Show(
+        "L'écran de verrouillage n'a pas pu être enregistré. Rien n'a été modifié.\n\n"
+        + $"Réessayez. Si l'erreur persiste, consultez le journal :\n{FileLog.DefaultDirectory}",
+        MessageBoxIcon.Warning,
+        owner);
+
+    /// <param name="owner">So that a lock can close it.</param>
+    /// <param name="problem">What is wrong, then what to do.</param>
+    public static void ShowPictureProblem(IWin32Window owner, string problem) => Show(problem, MessageBoxIcon.Warning, owner);
+
     /// <summary>Locking without a phone is allowed: only the Windows PIN will unlock.</summary>
     public static bool ConfirmLockWithoutPhone() => Ask(
         "Aucun téléphone n'est associé.\n\n"
@@ -64,8 +77,8 @@ internal static class Dialogs
         + $"puis relancez WinLock :\n{path}",
         MessageBoxIcon.Error);
 
-    private static void Show(string text, MessageBoxIcon icon) =>
-        MessageBox.Show(text, Title, MessageBoxButtons.OK, icon);
+    private static void Show(string text, MessageBoxIcon icon, IWin32Window? owner = null) =>
+        MessageBox.Show(owner, text, Title, MessageBoxButtons.OK, icon);
 
     private static bool Ask(string text, MessageBoxDefaultButton defaultButton) =>
         MessageBox.Show(text, Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, defaultButton) == DialogResult.Yes;
