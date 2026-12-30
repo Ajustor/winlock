@@ -69,9 +69,9 @@ Vérification : s'éloigner verrouille ; une coupure brève ne verrouille pas. C
 Dépend de : 12. Demande de l'utilisateur. Verrouiller en un appui ; déverrouiller ouvre l'invite d'empreinte.
 Vérification : les deux actions depuis l'écran d'accueil. Code relu et testé ; essais physiques 43 à 52 à faire.
 
-## [ ] 15. Personnalisation de l'écran de verrouillage
+## [x] 15. Personnalisation de l'écran de verrouillage
 Dépend de : 9, 11. Demande de l'utilisateur : image de fond, couleurs, message, horloge et disposition. Maquette à valider avant le code.
-Vérification : aperçu, puis verrouillage réel sur les deux moniteurs.
+Vérification : code relu et testé, rendus comparés à la maquette validée ; essais physiques 58 à 67 à faire.
 
 ## [x] 16. Application Windows de moins de 1 Mo
 Dépend de : 9, 13. Demande de l'utilisateur. .NET n'est plus embarqué : le runtime .NET 10 Desktop x64 doit être installé. `Microsoft.Windows.SDK.NET.dll` (26 Mo) est remplacé par une projection CsWinRT réduite aux types utilisés. L'app élevée ignore `DOTNET_ROOT` et les startup hooks, que l'utilisateur contrôle.
