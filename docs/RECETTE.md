@@ -1,6 +1,6 @@
 # Recette du verrou
 
-Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26), 9 (essais 27 à 33), 12 et 13 (essais 34 à 39), 12 et 14 (essais 40 à 52), 15 (essais 53 à 62), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
+Essais physiques des tâches 4 (essais 1 à 10), 6 (essais 11 à 19), 5 (essais 20 à 26), 9 (essais 27 à 33), 12 et 13 (essais 34 à 39), 12 et 14 (essais 40 à 52), 18 (essais 53 à 57), 15 (essais 58 à 67), avec l'utilisateur. Critères visés : 1 à 5 de `docs/SPEC.md`. Suite des essais reportés dans `docs/SPIKE.md`.
 
 ## Avant de commencer
 
@@ -574,61 +574,61 @@ Lancer WinLock comme aux essais précédents avant chaque essai qui verrouille.
 
 Tâche 15. Numéros à la suite des précédents. Préparer deux photos, dont une de téléphone prise en hauteur. Pour revenir en arrière : « Rétablir l'écran noir », puis « Enregistrer ».
 
-### 53. Première ouverture et modèles
+### 58. Première ouverture et modèles
 
 - **À faire** : `Start-WinLock 120`. Menu du cadenas, « Écran de verrouillage… ». Essayer Noir, Message et Discret, puis Photo : annuler la question, recommencer et choisir la photo prise en hauteur.
 - **Attendu** : modèle Noir au départ. L'aperçu suit chaque choix. Annuler ne change rien. La photo est droite et remplit l'aperçu ; elle reste choisie en passant à un autre modèle puis à Photo.
 - **Résultat** :
 
-### 54. Le vrai écran, sur deux moniteurs
+### 59. Le vrai écran, sur deux moniteurs
 
 - **À faire** : enregistrer le modèle Photo, verrouiller. Recommencer avec Message, puis Noir.
 - **Attendu** : l'écran principal est identique à l'aperçu, l'autre a le même fond sans texte, puis reste noir avec le modèle Noir. Aucun bureau visible, même un instant, à l'arrivée. La ligne de secours et le compte à rebours sont affichés.
 - **Résultat** :
 
-### 55. Pas de clignotement
+### 60. Pas de clignotement
 
 - **À faire** : verrouiller avec une photo et regarder deux changements de minute.
 - **Attendu** : l'heure change et le texte se décale un peu, sans éclair ni fond noir.
 - **Résultat** :
 
-### 56. Verrouillage pendant une question
+### 61. Verrouillage pendant une question
 
 - **À faire** : ouvrir « Choisir une image… », cliquer sur la fenêtre de réglage derrière la question, puis verrouiller par Ctrl+Alt+Maj+L. Sortir par le PIN. Recommencer avec « Autre… » d'une couleur.
 - **Attendu** : la fenêtre de réglage ne répond pas pendant la question, qui reste facile à retrouver. Au verrouillage, tout est couvert aussitôt. Au retour, la boîte de dialogue est fermée et la fenêtre de réglage est toujours là, avec ses choix, et répond.
 - **Résultat** :
 
-### 57. Verrouillage juste après l'enregistrement
+### 62. Verrouillage juste après l'enregistrement
 
 - **À faire** : choisir une grande photo, « Enregistrer », verrouiller aussitôt.
 - **Attendu** : écran couvert sans délai, au besoin en noir, puis la photo apparaît en moins d'une seconde environ.
 - **Résultat** :
 
-### 58. Moniteur débranché puis rebranché, écran verrouillé
+### 63. Moniteur débranché puis rebranché, écran verrouillé
 
 - **À faire** : verrouiller avec une photo sur les deux moniteurs, débrancher le second, le rebrancher. Changer aussi son échelle avant un autre verrouillage.
 - **Attendu** : jamais de bureau visible. Le moniteur rebranché est noir un instant au plus, puis montre la photo.
 - **Résultat** :
 
-### 59. Agents à travers l'image
+### 64. Agents à travers l'image
 
 - **À faire** : avec une photo, refaire l'essai 8 (clic, saisie et capture par un programme extérieur).
 - **Attendu** : mêmes résultats qu'avec l'écran noir ; la capture montre le bureau, pas la photo.
 - **Résultat** :
 
-### 60. Fichier abîmé
+### 65. Fichier abîmé
 
 - **À faire** : quitter WinLock, écrire n'importe quoi dans `%LOCALAPPDATA%\WinLock\lock-screen.json`, relancer, verrouiller.
 - **Attendu** : écran noir par défaut, association conservée, une ligne `Lock screen settings unusable` dans le journal.
 - **Résultat** :
 
-### 61. Clavier, lecteur d'écran et échelle
+### 66. Clavier, lecteur d'écran et échelle
 
 - **À faire** : parcourir la fenêtre avec Tab, les flèches, Espace et Échap ; puis avec le Narrateur ; puis à 150 % et 200 %, et en la déplaçant entre deux moniteurs d'échelles différentes.
 - **Attendu** : focus toujours visible, chaque choix annoncé avec son groupe, avertissement de lisibilité lu. Aucun texte coupé ; « Enregistrer » toujours accessible.
 - **Résultat** :
 
-### 62. Lisibilité de loin
+### 67. Lisibilité de loin
 
 - **À faire** : verrouiller avec chaque modèle et lire l'écran à 2 m, puis avec une photo très claire sans assombrissement.
 - **Attendu** : la ligne de secours se lit dans tous les cas. Noter si le gris de Discret est trop pâle.
